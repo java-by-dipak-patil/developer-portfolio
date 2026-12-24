@@ -1,7 +1,7 @@
 # Developer Portfolio – Project Handover
 
 Context document for continuing development (with Claude or anyone else).
-Last updated: 2026-12-24 — backend Phases 1–7 complete (Phase 9 backend part done).
+Last updated: 2026-12-25 — backend and frontend complete (public site, admin area, tests, CI, production Docker setup). Next: AWS deployment.
 
 ## 1. Project overview
 
@@ -166,13 +166,28 @@ fullName, headline, bio, location, email, photoUrl, resumeUrl, githubUrl, linked
 V8 migration; `CHECK (id = 1)` guarantees a single row. In Postman, *Save my profile* only sends when
 `allowProfileSave=true`, so collection runs never overwrite the real profile.
 
-### Phase 8 – Angular frontend (in progress, learning mode)
-The developer builds the Angular app in `frontend/portfolio-web` lesson by lesson (Angular 22 +
-Angular Material, light/dark toggle); Claude reviews each step rather than writing it.
+### Phase 8 – Angular frontend ✅
+`frontend/portfolio-web`: Angular 22 + Angular Material, signals, `httpResource`, Signal Forms, Vitest.
+- **Public site (8a):** Home (hero, stats, featured projects), Skills, Experience, Projects, Education,
+  Certifications, Contact; light/dark theme; dev proxy `/api` → `:8080`.
+- **Admin area (8b), `/admin`:** login (JWT in sessionStorage, auto-logout at expiry), auth interceptor
+  (token only on admin requests — mirrors SecurityConfig), route guard; dashboard, profile editor, CRUD
+  dialogs for every section, contact inbox. Lazy-loaded. Footer has an Admin link.
+- **Tests:** 73 Vitest unit tests (auth, interceptor rules, guard, form rules, API error mapping, components).
+- **Data:** `backend/portfolio-api/postman/my-portfolio-data.postman_collection.json` loads the resume
+  content (email via the `profileEmail` variable, never committed).
 
-### Phase 9 – Deployment prep (backend part) ✅
-Compose passes `JWT_SECRET` (required) and `ADMIN_USERNAME` / `ADMIN_PASSWORD`; `.env.example`
-documents every variable. Frontend Dockerfile/compose comes with Phase 8.
+### Phase 9 – Production Docker setup ✅
+`backend/portfolio-api/infrastructure/docker-compose.yml` runs the full stack:
+`web` (Nginx, the only public service) → `api` (Spring Boot) → `postgres`.
+- `frontend/portfolio-web/Dockerfile` + `nginx.conf`: serves the Angular build (SPA fallback, gzip,
+  immutable caching of hashed bundles, no-cache index.html, security headers), proxies `/api/` and
+  `/actuator/health` to the API.
+- Nginx replaces `X-Forwarded-For` with the real client IP and Spring uses
+  `server.forward-headers-strategy=native`, so per-IP rate limits work behind the proxy and can't be
+  bypassed by spoofing the header (verified: 11th login attempt with fake IPs still gets 429).
+- Run: `docker compose --env-file ../.env up -d --build` from `backend/portfolio-api/infrastructure`
+  (`WEB_PORT` default 80, `API_PORT` default 8080 bound to 127.0.0.1).
 
 ### Verification
 - 99 automated tests (`./mvnw test`, Docker required).
@@ -226,8 +241,6 @@ Health check: `GET http://localhost:8080/actuator/health`.
 
 - Backend follow-ups (optional): email notification for new contact messages, refresh tokens,
   admin password change endpoint, profile/"About me" API for the Home page.
-- **Phase 8 – Angular frontend**: public pages + admin screens.
-- **Phase 9 – Deployment prep**: frontend Dockerfile, full Compose, production profile.
 - **Phase 10 – AWS & CI/CD**: EC2/RDS/S3/CloudWatch, GitHub Actions, HTTPS + domain.
 
 ## 9. Known notes

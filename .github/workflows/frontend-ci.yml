@@ -58,3 +58,25 @@ jobs:
       # Vitest unit tests (jsdom, no browser needed); --watch=false makes it run once and exit
       - name: Unit tests
         run: npx ng test --watch=false
+
+  # Only after tests pass: prove the production image (Angular build + Nginx) still builds
+  docker-build:
+    name: Docker image builds (Nginx)
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend/portfolio-web
+          push: false
+          tags: portfolio-web:ci
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
