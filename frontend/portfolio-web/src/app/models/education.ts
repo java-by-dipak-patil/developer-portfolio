@@ -10,3 +10,6 @@ export interface Education {
   grade: string | null; // free text: "8.5 CGPA", "First Class"
   description: string | null;
 }
+
+// Body for POST / PUT /api/education (matches EducationRequest.java)
+export type EducationRequest = Omit<Education, 'id'>;

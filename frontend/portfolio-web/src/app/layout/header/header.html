@@ -12,6 +12,10 @@
     </nav>
 
     <div class="actions">
+      @if (auth.isLoggedIn()) {
+        <a mat-stroked-button routerLink="/admin" class="admin-button"><mat-icon>tune</mat-icon> Admin</a>
+      }
+
       <!-- Light/dark toggle: the icon shows the theme you'd switch TO -->
       @let isDark = themeService.theme() === 'dark';
       <button

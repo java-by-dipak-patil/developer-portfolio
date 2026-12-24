@@ -12,3 +12,6 @@ export interface Profile {
   websiteUrl: string | null;
   updatedAt: string;
 }
+
+// Body for PUT /api/profile (matches ProfileRequest.java)
+export type ProfileRequest = Omit<Profile, 'updatedAt'>;

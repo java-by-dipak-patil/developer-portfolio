@@ -1,0 +1,86 @@
+<app-admin-page-header title="Profile" description="Your name, introduction and links on the Home page." />
+
+<form class="form" (submit)="save($event)" novalidate>
+  <section class="card">
+    <h2>About you</h2>
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Full name</mat-label>
+        <input matInput [formField]="profileForm.fullName" autocomplete="name" />
+        @for (error of profileForm.fullName().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Location</mat-label>
+        <input matInput [formField]="profileForm.location" placeholder="Pune, India" />
+      </mat-form-field>
+    </div>
+
+    <mat-form-field>
+      <mat-label>Headline</mat-label>
+      <input matInput [formField]="profileForm.headline" placeholder="Java Developer · Spring Boot & Microservices" />
+      <mat-hint>Shown under your name on the Home page and in the footer</mat-hint>
+      @for (error of profileForm.headline().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Bio</mat-label>
+      <textarea matInput rows="8" [formField]="profileForm.bio"></textarea>
+      <mat-hint>The first paragraph introduces you in the hero; separate paragraphs with a blank line. {{ model().bio.length }} / 4000</mat-hint>
+      @for (error of profileForm.bio().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+  </section>
+
+  <section class="card">
+    <h2>Contact & links</h2>
+    <mat-form-field>
+      <mat-label>Public email</mat-label>
+      <input matInput type="email" [formField]="profileForm.email" />
+      <mat-hint>Shown on the Contact page and in the footer. Leave empty to hide it.</mat-hint>
+      @for (error of profileForm.email().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>GitHub URL</mat-label>
+        <input matInput type="url" [formField]="profileForm.githubUrl" />
+        @for (error of profileForm.githubUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>LinkedIn URL</mat-label>
+        <input matInput type="url" [formField]="profileForm.linkedinUrl" />
+        @for (error of profileForm.linkedinUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+    </div>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Photo URL</mat-label>
+        <input matInput type="url" [formField]="profileForm.photoUrl" />
+        <mat-hint>Replaces your initials in the hero</mat-hint>
+        @for (error of profileForm.photoUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Resume URL</mat-label>
+        <input matInput type="url" [formField]="profileForm.resumeUrl" />
+        <mat-hint>e.g. a PDF on Google Drive</mat-hint>
+        @for (error of profileForm.resumeUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+    </div>
+
+    <mat-form-field>
+      <mat-label>Website URL</mat-label>
+      <input matInput type="url" [formField]="profileForm.websiteUrl" />
+      @for (error of profileForm.websiteUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+  </section>
+
+  @if (error(); as message) {
+    <p class="dialog-error" role="alert"><mat-icon>error</mat-icon> {{ message }}</p>
+  }
+
+  <div class="actions">
+    <button mat-flat-button type="submit" [disabled]="profileForm().submitting()">
+      <mat-icon>save</mat-icon> {{ profileForm().submitting() ? 'Saving…' : 'Save profile' }}
+    </button>
+  </div>
+</form>
