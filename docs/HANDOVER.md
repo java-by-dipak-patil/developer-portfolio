@@ -193,6 +193,18 @@ V8 migration; `CHECK (id = 1)` guarantees a single row. In Postman, *Save my pro
 - 99 automated tests (`./mvnw test`, Docker required).
 - Postman collection: 65 requests / 146 assertions, verified with Newman against a fresh Docker stack.
 
+### Phase 10 – Deploy kit ✅ (deployment itself pending)
+Decisions: one EC2 server (Ubuntu 24.04, t4g.small, 2 GB), PostgreSQL in a container (with daily backups),
+own domain, Caddy for automatic HTTPS.
+- `deploy/docker-compose.prod.yml`: caddy (80/443, Let's Encrypt) → web → api → postgres; memory limits,
+  health checks, `restart: unless-stopped`, only Caddy exposed.
+- `deploy/Caddyfile` (HSTS, www → apex redirect), `deploy/.env.example`, `deploy/deploy.sh` (pull + rebuild),
+  `deploy/backup.sh` (daily `pg_dump`, 14 days retention).
+- `deploy/README.md`: step-by-step AWS guide (account security, EC2, Elastic IP, DNS, Docker install, secrets,
+  data migration from the laptop, backups, updates, troubleshooting).
+- Verified locally with `DOMAIN=localhost`: HTTP→HTTPS redirect, HTTP/2, HSTS, www redirect, API and admin
+  through both proxies, spoofed `X-Forwarded-For` still rate-limited, backup → data loss → restore.
+
 ## 5. Architecture
 
 ```
@@ -241,7 +253,8 @@ Health check: `GET http://localhost:8080/actuator/health`.
 
 - Backend follow-ups (optional): email notification for new contact messages, refresh tokens,
   admin password change endpoint, profile/"About me" API for the Home page.
-- **Phase 10 – AWS & CI/CD**: EC2/RDS/S3/CloudWatch, GitHub Actions, HTTPS + domain.
+- **Phase 10 – AWS deployment** (in progress): deploy kit ready in `deploy/` (see below); next is creating
+  the AWS account, domain and EC2 server, then optional automatic deploys from GitHub Actions.
 
 ## 9. Known notes
 

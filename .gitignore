@@ -22,3 +22,6 @@ dist/
 
 # Logs
 *.log
+
+# Production database backups (server only)
+deploy/backups/
