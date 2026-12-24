@@ -1,16 +1,18 @@
 # ---------- Stage 1: build the jar ----------
-FROM eclipse-temurin:21-jdk AS build
+# Official Maven image: Maven 3.10.2 (same version as mvnw) + JDK 21 preinstalled,
+# so the build doesn't need to download Maven itself.
+FROM maven:3.10.2-eclipse-temurin-21 AS build
 WORKDIR /app
 
 # Copy only the build definition first so dependency downloads are cached
 # and only re-run when pom.xml changes.
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
+# --no-transfer-progress keeps logs readable while still showing real errors.
+COPY pom.xml ./
+RUN mvn -B --no-transfer-progress dependency:go-offline
 
 COPY src ./src
 # Tests run outside Docker (they need Docker themselves for Testcontainers).
-RUN ./mvnw -B -q -DskipTests package
+RUN mvn -B --no-transfer-progress -DskipTests package
 
 # ---------- Stage 2: minimal runtime image ----------
 FROM eclipse-temurin:21-jre-alpine
