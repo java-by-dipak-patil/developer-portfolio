@@ -40,9 +40,11 @@ public class JwtTokenService {
     public TokenResponse issueToken(Authentication authentication) {
         Instant now = Instant.now();
 
+        // Only real roles: Spring Security 7 also adds non-role authorities such as FACTOR_PASSWORD
         List<String> roles = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
-                .map(authority -> authority.replaceFirst("^ROLE_", ""))
+                .filter(authority -> authority.startsWith("ROLE_"))
+                .map(authority -> authority.substring("ROLE_".length()))
                 .toList();
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
