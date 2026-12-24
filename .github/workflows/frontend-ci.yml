@@ -1,0 +1,60 @@
+# ============================================================================
+# Frontend CI - builds and unit-tests the Angular app in frontend/portfolio-web.
+# Runs alongside backend-ci.yml; each workflow only runs when its own code changes.
+# ============================================================================
+
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build & test (Angular)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend/portfolio-web
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      # Node LTS + npm cache keyed on package-lock.json (dependencies download once, not every run)
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: frontend/portfolio-web/package-lock.json
+
+      # `npm ci` installs exactly what package-lock.json says - reproducible, unlike `npm install`
+      - name: Install dependencies
+        run: npm ci
+
+      # Production build: fails on template/type errors and on the bundle size budget
+      - name: Build
+        run: npx ng build
+
+      # Vitest unit tests (jsdom, no browser needed); --watch=false makes it run once and exit
+      - name: Unit tests
+        run: npx ng test --watch=false
