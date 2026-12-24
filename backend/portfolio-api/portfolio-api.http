@@ -1,91 +1,103 @@
+# Portfolio API - IntelliJ HTTP Client requests.
+# Environment: pick "local" in the run selector (top of this editor).
+#   http-client.env.json          -> baseUrl (committed)
+#   http-client.private.env.json  -> adminUsername / adminPassword (git-ignored; create it yourself)
+# Run "Login" first: it stores the JWT in {{token}} for every admin request below.
 
-### Get all projects
-GET http://localhost:8080/api/projects
+### ======================== AUTH ========================
+
+### Login (stores {{token}})
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+> {%
+    client.global.set("token", response.body.accessToken);
+%}
+
+### 401 - write without token
+POST {{baseUrl}}/api/skills
+Content-Type: application/json
+
+{ "name": "NoAuth", "category": "TOOLS", "proficiency": 1 }
+
+### 401 - wrong password
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "{{adminUsername}}", "password": "wrong-password" }
+
+### Health check (public)
+GET {{baseUrl}}/actuator/health
+
+### ======================== PROJECTS ========================
+
+### List projects (public)
+GET {{baseUrl}}/api/projects?page=0&size=10&sortBy=createdAt&direction=desc
+
+### Get project by ID (public)
+GET {{baseUrl}}/api/projects/1
 
 ### Create project
-POST http://localhost:8080/api/projects
+POST {{baseUrl}}/api/projects
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "title": "Developer Portfolio",
   "description": "My personal developer portfolio built using Spring Boot and Angular.",
   "technologies": "Java, Spring Boot, PostgreSQL, Angular",
-  "githubUrl": "https://github.com/your-username/developer-portfolio",
-  "liveUrl": "https://your-portfolio-url.com",
+  "githubUrl": "https://github.com/java-by-dipak-patil/developer-portfolio",
+  "liveUrl": "https://example.com",
   "imageUrl": "https://example.com/portfolio.png"
 }
 
-### Get project by ID
-GET http://localhost:8080/api/projects/1
-
 ### Update project
-PUT http://localhost:8080/api/projects/1
+PUT {{baseUrl}}/api/projects/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "title": "Developer Portfolio V2",
-  "description": "Updated developer portfolio.",
+  "description": "My personal developer portfolio built using Spring Boot and Angular.",
   "technologies": "Java, Spring Boot, PostgreSQL, Angular",
-  "githubUrl": "https://github.com/your-username/developer-portfolio",
-  "liveUrl": "https://your-portfolio-url.com",
+  "githubUrl": "https://github.com/java-by-dipak-patil/developer-portfolio",
+  "liveUrl": "https://example.com",
   "imageUrl": "https://example.com/portfolio.png"
 }
 
 ### Delete project
-DELETE http://localhost:8080/api/projects/1
+DELETE {{baseUrl}}/api/projects/1
+Authorization: Bearer {{token}}
 
-### ---------- Error handling checks ----------
-
-### 404 - project does not exist
-GET http://localhost:8080/api/projects/99999
-
-### 400 - validation error (blank title)
-POST http://localhost:8080/api/projects
+### 400 - blank title
+POST {{baseUrl}}/api/projects
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{
-  "title": ""
-}
+{ "title": "" }
 
-### 400 - malformed JSON
-POST http://localhost:8080/api/projects
-Content-Type: application/json
+### 400 - invalid sort field
+GET {{baseUrl}}/api/projects?sortBy=password
 
-{ not json
+### 404 - project not found
+GET {{baseUrl}}/api/projects/99999
 
-### 400 - non-numeric page
-GET http://localhost:8080/api/projects?page=abc
+### ======================== SKILLS ========================
 
-### 400 - non-numeric id
-GET http://localhost:8080/api/projects/xyz
+### List skills (public)
+GET {{baseUrl}}/api/skills
 
-### 400 - sort field not allowed
-GET http://localhost:8080/api/projects?sortBy=password
-
-### 405 - method not supported
-PATCH http://localhost:8080/api/projects/1
-
-### 404 - unknown endpoint
-GET http://localhost:8080/api/unknown
-
-### ---------- Pagination & sorting ----------
-
-### First page, 5 per page
-GET http://localhost:8080/api/projects?page=0&size=5
-
-### Sort by title A-Z
-GET http://localhost:8080/api/projects?sortBy=title&direction=asc
-
-### 400 - size too large
-GET http://localhost:8080/api/projects?size=500
-
-### 400 - bad direction
-GET http://localhost:8080/api/projects?direction=up
-
-### ===================== SKILLS =====================
+### Filter skills by category
+GET {{baseUrl}}/api/skills?category=BACKEND&sortBy=proficiency&direction=desc
 
 ### Create skill
-POST http://localhost:8080/api/skills
+POST {{baseUrl}}/api/skills
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -95,28 +107,9 @@ Content-Type: application/json
   "yearsOfExperience": 4
 }
 
-### Create another skill
-POST http://localhost:8080/api/skills
-Content-Type: application/json
-
-{
-  "name": "Angular",
-  "category": "FRONTEND",
-  "proficiency": 3,
-  "yearsOfExperience": 1
-}
-
-### List skills (default: name A-Z, 20 per page)
-GET http://localhost:8080/api/skills
-
-### Filter by category, strongest first
-GET http://localhost:8080/api/skills?category=BACKEND&sortBy=proficiency&direction=desc
-
-### Get skill by ID
-GET http://localhost:8080/api/skills/1
-
 ### Update skill
-PUT http://localhost:8080/api/skills/1
+PUT {{baseUrl}}/api/skills/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -127,37 +120,208 @@ Content-Type: application/json
 }
 
 ### Delete skill
-DELETE http://localhost:8080/api/skills/1
+DELETE {{baseUrl}}/api/skills/1
+Authorization: Bearer {{token}}
 
-### 409 - duplicate name (case-insensitive)
-POST http://localhost:8080/api/skills
+### 409 - duplicate name
+POST {{baseUrl}}/api/skills
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "java", "category": "BACKEND", "proficiency": 4 }
+
+### 400 - unknown category
+POST {{baseUrl}}/api/skills
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Cooking", "category": "KITCHEN", "proficiency": 3 }
+
+### ======================== EXPERIENCE ========================
+
+### List experience (public, newest first)
+GET {{baseUrl}}/api/experience
+
+### Create current job
+POST {{baseUrl}}/api/experience
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "java",
-  "category": "BACKEND",
-  "proficiency": 4
+  "companyName": "Acme Corp",
+  "jobTitle": "Java Developer",
+  "employmentType": "FULL_TIME",
+  "location": "Pune, India",
+  "startDate": "2022-01-10",
+  "currentlyWorking": true,
+  "description": "Building REST APIs with Spring Boot and PostgreSQL.",
+  "technologies": "Java, Spring Boot, PostgreSQL, Docker"
 }
 
-### 400 - proficiency out of range
-POST http://localhost:8080/api/skills
+### Update: left the job
+PUT {{baseUrl}}/api/experience/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Go",
-  "category": "BACKEND",
-  "proficiency": 9
+  "companyName": "Acme Corp",
+  "jobTitle": "Senior Java Developer",
+  "employmentType": "FULL_TIME",
+  "startDate": "2022-01-10",
+  "endDate": "2024-06-30",
+  "currentlyWorking": false
 }
 
-### 400 - unknown category (message lists allowed values)
-POST http://localhost:8080/api/skills
+### Delete experience
+DELETE {{baseUrl}}/api/experience/1
+Authorization: Bearer {{token}}
+
+### 400 - end date before start date
+POST {{baseUrl}}/api/experience
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Cooking",
-  "category": "KITCHEN",
-  "proficiency": 3
+  "companyName": "Acme", "jobTitle": "Dev", "employmentType": "CONTRACT",
+  "startDate": "2023-05-01", "endDate": "2023-01-01"
 }
 
-### 400 - unknown category filter
-GET http://localhost:8080/api/skills?category=KITCHEN
+### 400 - current job with end date
+POST {{baseUrl}}/api/experience
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "companyName": "Acme", "jobTitle": "Dev", "employmentType": "FULL_TIME",
+  "startDate": "2023-05-01", "endDate": "2024-01-01", "currentlyWorking": true
+}
+
+### ======================== EDUCATION ========================
+
+### List education (public, newest first)
+GET {{baseUrl}}/api/education
+
+### Create education
+POST {{baseUrl}}/api/education
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "institution": "Savitribai Phule Pune University",
+  "degree": "B.E.",
+  "specialization": "Computer Engineering",
+  "startDate": "2016-07-01",
+  "endDate": "2020-06-30",
+  "grade": "8.5 CGPA"
+}
+
+### Update: currently studying
+PUT {{baseUrl}}/api/education/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "institution": "Savitribai Phule Pune University",
+  "degree": "M.E.",
+  "startDate": "2021-07-01",
+  "currentlyStudying": true
+}
+
+### Delete education
+DELETE {{baseUrl}}/api/education/1
+Authorization: Bearer {{token}}
+
+### 400 - finished but no end date
+POST {{baseUrl}}/api/education
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "institution": "MIT", "degree": "B.Sc", "startDate": "2016-07-01" }
+
+### ======================== CERTIFICATIONS ========================
+
+### List certifications (public, newest first)
+GET {{baseUrl}}/api/certifications
+
+### Create certification
+POST {{baseUrl}}/api/certifications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "certificationName": "Oracle Certified Professional: Java SE 21 Developer",
+  "issuingOrganization": "Oracle",
+  "issueDate": "2024-03-15",
+  "credentialId": "OCP-123",
+  "credentialUrl": "https://example.com/verify/OCP-123"
+}
+
+### Update: add expiry date
+PUT {{baseUrl}}/api/certifications/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "certificationName": "Oracle Certified Professional: Java SE 21 Developer",
+  "issuingOrganization": "Oracle",
+  "issueDate": "2024-03-15",
+  "expiryDate": "2027-03-15"
+}
+
+### Delete certification
+DELETE {{baseUrl}}/api/certifications/1
+Authorization: Bearer {{token}}
+
+### 400 - expiry before issue
+POST {{baseUrl}}/api/certifications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "certificationName": "Cert", "issuingOrganization": "Org",
+  "issueDate": "2024-05-01", "expiryDate": "2024-01-01"
+}
+
+### ======================== CONTACT ========================
+
+### Submit contact form (public)
+POST {{baseUrl}}/api/contact
+Content-Type: application/json
+
+{
+  "name": "Recruiter",
+  "email": "recruiter@example.com",
+  "subject": "Java backend role",
+  "message": "Hi! I'd like to talk to you about a backend position."
+}
+
+### Honeypot: looks accepted, but nothing is stored
+POST {{baseUrl}}/api/contact
+Content-Type: application/json
+
+{
+  "name": "Bot", "email": "bot@spam.example", "message": "Buy cheap followers now!!!",
+  "website": "https://spam.example"
+}
+
+### Inbox: new messages (admin)
+GET {{baseUrl}}/api/contact?status=NEW
+Authorization: Bearer {{token}}
+
+### Get message (admin)
+GET {{baseUrl}}/api/contact/1
+Authorization: Bearer {{token}}
+
+### Mark as read (admin)
+PATCH {{baseUrl}}/api/contact/1/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "status": "READ" }
+
+### Delete message (admin)
+DELETE {{baseUrl}}/api/contact/1
+Authorization: Bearer {{token}}
+
+### 401 - inbox without token
+GET {{baseUrl}}/api/contact

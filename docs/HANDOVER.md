@@ -1,7 +1,7 @@
 # Developer Portfolio – Project Handover
 
 Context document for continuing development (with Claude or anyone else).
-Last updated: 2026-12-24 — Phase 2 (Skills API) and CI complete.
+Last updated: 2026-12-24 — backend Phases 1–7 complete (Phase 9 backend part done).
 
 ## 1. Project overview
 
@@ -14,7 +14,7 @@ deployment, suitable for technical interviews and public deployment.
 
 | Layer | Technology |
 |---|---|
-| Backend | Java 21, **Spring Boot 4.2.1**, Spring Web MVC, Spring Data JPA, Hibernate, Bean Validation, Maven |
+| Backend | Java 21, **Spring Boot 4.2.1**, Spring Web MVC, Spring Data JPA, Hibernate, Bean Validation, **Spring Security 7 (JWT resource server)**, Maven |
 | Database | PostgreSQL 17 (`portfolio_db`, user `portfolio_user`), **Flyway** migrations |
 | Testing | JUnit 5, Mockito, AssertJ, MockMvc, **Testcontainers** (PostgreSQL 17) |
 | DevOps | Docker Desktop, multi-stage Dockerfile, Docker Compose, Git/GitHub, **GitHub Actions CI** |
@@ -32,29 +32,32 @@ deployment, suitable for technical interviews and public deployment.
 developer-portfolio/
 ├── backend/portfolio-api/
 │   ├── src/main/java/com/portfolio/portfolio_api/
-│   │   ├── controller/        ProjectController, SkillController
-│   │   ├── service/           ProjectService, SkillService
-│   │   │   └── impl/          ProjectServiceImpl, SkillServiceImpl
-│   │   ├── repository/        ProjectRepository, SkillRepository
-│   │   ├── entity/            Auditable (createdAt/updatedAt base), Project, Skill, SkillCategory
-│   │   ├── dto/               ProjectMapper, SkillMapper
-│   │   │   ├── request/       ProjectRequest, SkillRequest
-│   │   │   └── response/      ProjectResponse, SkillResponse, PagedResponse, ErrorResponse
-│   │   ├── exception/         GlobalExceptionHandler, ResourceNotFoundException,
-│   │   │                      InvalidRequestException, DuplicateResourceException
-│   │   ├── util/              PageRequestFactory (shared pagination validation)
-│   │   └── config/            WebConfig (global CORS)
+│   │   ├── controller/   Project, Skill, Experience, Education, Certification, Contact, Auth controllers
+│   │   ├── service/      *Service interfaces (+ impl/), AuthService, ContactService
+│   │   ├── repository/   one Spring Data repository per entity, AppUserRepository
+│   │   ├── entity/       Auditable (createdAt/updatedAt base), Project, Skill, Experience, Education,
+│   │   │                 Certification, ContactMessage, AppUser + enums (SkillCategory, EmploymentType,
+│   │   │                 ContactStatus, Role)
+│   │   ├── dto/          *Mapper classes; request/ and response/ records (PagedResponse, ErrorResponse, TokenResponse)
+│   │   ├── exception/    GlobalExceptionHandler, ResourceNotFound, InvalidRequest, DuplicateResource,
+│   │   │                 RateLimitExceeded exceptions
+│   │   ├── validation/   DateRange + @ValidDateRange (cross-field date rules)
+│   │   ├── security/     JwtTokenService, JsonSecurityErrorHandler, AppUserDetailsService, AdminUserInitializer
+│   │   ├── util/         PageRequestFactory (pagination rules), RateLimiter (sliding window)
+│   │   └── config/       SecurityConfig, WebConfig (CORS), RateLimitConfig
 │   ├── src/main/resources/
 │   │   ├── application.properties
-│   │   └── db/migration/      V1__create_projects_table.sql, V2__create_skills_table.sql
-│   ├── src/test/java/...      unit, web-layer and integration tests
+│   │   └── db/migration/ V1 projects … V7 users (Flyway)
+│   ├── src/test/         unit, @WebMvcTest, Testcontainers integration + security tests;
+│   │                     resources/config/application.properties = test-only secrets
 │   ├── infrastructure/docker-compose.yml
-│   ├── Dockerfile, .dockerignore
-│   ├── portfolio-api.http     manual API requests (IntelliJ HTTP client)
-│   └── .env                   DB_PASSWORD only — git-ignored, never commit
-├── .github/workflows/backend-ci.yml   CI pipeline
-├── frontend/                  (planned)
-└── docs/HANDOVER.md           this file
+│   ├── postman/portfolio-api.postman_collection.json
+│   ├── portfolio-api.http + http-client.env.json (IntelliJ HTTP client)
+│   ├── Dockerfile, .dockerignore, .env.example
+│   └── .env              secrets — git-ignored, never commit
+├── .github/workflows/backend-ci.yml
+├── frontend/             (planned)
+└── docs/HANDOVER.md
 ```
 
 ## 4. Completed work
@@ -122,6 +125,48 @@ Lessons already learned the hard way: CI caught a Linux-only timestamp precision
 `Auditable`), and the Docker build uses `maven:3.10.2-eclipse-temurin-21` instead of downloading Maven
 via `mvnw` inside the build.
 
+### Phase 3 – Experience API ✅
+`/api/experience` CRUD, newest first by default. Fields: companyName, jobTitle, employmentType
+(FULL_TIME, PART_TIME, CONTRACT, FREELANCE, INTERNSHIP), location, startDate, endDate, currentlyWorking,
+description, technologies. Date rules via `@ValidDateRange`: no future dates, end ≥ start,
+current job ⇔ no end date (also enforced by V3 CHECK constraints).
+
+### Phase 4 – Education API ✅
+`/api/education` CRUD, newest first. institution, degree, specialization, startDate, endDate,
+currentlyStudying, grade (free text), description. Same date rules as Experience.
+
+### Phase 5 – Certifications API ✅
+`/api/certifications` CRUD, newest first. certificationName, issuingOrganization, issueDate, expiryDate
+(optional, may be in the future, ≥ issueDate), credentialId, credentialUrl (validated URL).
+Response includes a computed `expired` flag.
+
+### Phase 6 – Contact API ✅
+- Public `POST /api/contact` → 202 with a generic thank-you (no id or data echoed).
+- Spam protection: honeypot field `website` (filled → silently dropped) and a rate limit of
+  5 submissions / hour / client IP → 429 with `Retry-After`.
+- Admin inbox: `GET /api/contact?status=NEW`, `GET /api/contact/{id}`, `PATCH /api/contact/{id}/status`
+  (NEW / READ / ARCHIVED), `DELETE /api/contact/{id}`.
+- Email notifications: not implemented (later integration).
+
+### Phase 7 – Authentication & Authorization ✅
+- `POST /api/auth/login` → `{ accessToken, tokenType: "Bearer", expiresIn: 3600 }` (HS256 JWT,
+  claims: iss, sub, iat, exp, roles). Login rate-limited to 10 attempts / 15 min / IP.
+- Public: all GETs on projects/skills/experience/education/certifications, `POST /api/contact`,
+  login, `/actuator/health`. **ADMIN**: every create/update/delete and the contact inbox.
+- 401 (no/invalid/expired token) and 403 (no ADMIN role) use the standard `ErrorResponse` shape.
+- Accounts in `users` table (V7), BCrypt hashes. The admin is created at startup from
+  `ADMIN_USERNAME` / `ADMIN_PASSWORD` (12+ chars) if missing; changing the env vars later does not
+  change an existing account.
+- App refuses to start without a `JWT_SECRET` of ≥ 32 bytes.
+
+### Phase 9 – Deployment prep (backend part) ✅
+Compose passes `JWT_SECRET` (required) and `ADMIN_USERNAME` / `ADMIN_PASSWORD`; `.env.example`
+documents every variable. Frontend Dockerfile/compose comes with Phase 8.
+
+### Verification
+- 94 automated tests (`./mvnw test`, Docker required).
+- Postman collection: 61 requests / 136 assertions, verified with Newman against a fresh Docker stack.
+
 ## 5. Architecture
 
 ```
@@ -140,7 +185,8 @@ Exceptions → GlobalExceptionHandler → ErrorResponse JSON
 # Database only (from backend/portfolio-api/infrastructure)
 docker compose --env-file ../.env up -d postgres
 
-# App from IntelliJ: run PortfolioApiApplication with env var DB_PASSWORD set
+# App from IntelliJ: run PortfolioApiApplication with env vars
+#   DB_PASSWORD, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD  (see .env.example)
 
 # Whole stack in Docker (API on 8080; use API_PORT=8081 if 8080 is busy)
 docker compose --env-file ../.env up -d --build
@@ -167,13 +213,8 @@ Health check: `GET http://localhost:8080/actuator/health`.
 
 ## 8. Roadmap
 
-- **Phase 3 – Experience API**: companyName, jobTitle, employmentType, location, startDate, endDate,
-  currentlyWorking, description, technologies; date validation; `/api/experience`.
-- **Phase 4 – Education API**: institution, degree, specialization, dates, grade, description.
-- **Phase 5 – Certifications API**: name, issuingOrganization, issueDate, expiryDate, credentialId, credentialUrl.
-- **Phase 6 – Contact API**: `POST /api/contact`; name, email, subject, message, createdDate, status;
-  spam protection / rate limiting; email notifications later.
-- **Phase 7 – Security**: Spring Security + JWT, BCrypt, roles ADMIN / PUBLIC; public read, admin write.
+- Backend follow-ups (optional): email notification for new contact messages, refresh tokens,
+  admin password change endpoint, profile/"About me" API for the Home page.
 - **Phase 8 – Angular frontend**: public pages + admin screens.
 - **Phase 9 – Deployment prep**: frontend Dockerfile, full Compose, production profile.
 - **Phase 10 – AWS & CI/CD**: EC2/RDS/S3/CloudWatch, GitHub Actions, HTTPS + domain.
@@ -187,3 +228,7 @@ Health check: `GET http://localhost:8080/actuator/health`.
 - Spring Boot DevTools restarts a running IntelliJ app when `target/classes` changes, which also runs
   any new Flyway migration against the local DB.
 - Optional: add a branch ruleset on `main` requiring the two CI checks before merging.
+- Jackson 3 (Boot 4) rejects missing values for primitive fields: use `Boolean`/`Integer` in request
+  records and default them in the compact constructor (see `ExperienceRequest`).
+- Rate limits are in-memory per instance; behind a reverse proxy set `server.forward-headers-strategy`
+  so `getRemoteAddr()` is the real client IP.
