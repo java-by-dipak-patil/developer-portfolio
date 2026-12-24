@@ -34,6 +34,36 @@ Content-Type: application/json
 ### Health check (public)
 GET {{baseUrl}}/actuator/health
 
+### ======================== PROFILE ========================
+
+### Get profile (public; 404 until you save it)
+GET {{baseUrl}}/api/profile
+
+### Save my profile (creates it the first time, replaces it afterwards) - edit with your details
+PUT {{baseUrl}}/api/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Your Name",
+  "headline": "Java Full Stack Developer",
+  "bio": "Write a short introduction about yourself here.",
+  "location": "Pune, India",
+  "email": "you@example.com",
+  "photoUrl": "https://example.com/photo.jpg",
+  "resumeUrl": "https://example.com/resume.pdf",
+  "githubUrl": "https://github.com/java-by-dipak-patil",
+  "linkedinUrl": "https://www.linkedin.com/in/your-profile",
+  "websiteUrl": "https://example.com"
+}
+
+### 400 - missing name, invalid URL
+PUT {{baseUrl}}/api/profile
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "headline": "Dev", "linkedinUrl": "not a url" }
+
 ### ======================== PROJECTS ========================
 
 ### List projects (public)

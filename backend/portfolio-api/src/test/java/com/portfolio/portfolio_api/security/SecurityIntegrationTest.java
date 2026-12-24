@@ -12,6 +12,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,6 +48,9 @@ class SecurityIntegrationTest {
 
     @Autowired
     private JwtEncoder jwtEncoder;
+
+    @Autowired
+    private JwtDecoder jwtDecoder;
 
     @Test
     void publicCanReadPortfolioContentWithoutToken() throws Exception {
@@ -100,6 +104,8 @@ class SecurityIntegrationTest {
 
         String token = JsonPath.read(login, "$.accessToken");
         assertThat(token.split("\\.")).hasSize(3); // header.payload.signature
+        assertThat(jwtDecoder.decode(token).getClaimAsStringList(JwtTokenService.ROLES_CLAIM))
+                .containsExactly("ADMIN");
 
         String created = mockMvc.perform(post("/api/skills")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)

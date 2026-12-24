@@ -44,6 +44,7 @@ public class SecurityConfig {
     private static final int MIN_SECRET_BYTES = 32; // HS256 needs a 256-bit key
 
     private static final String[] PUBLIC_READ_ENDPOINTS = {
+            "/api/profile",
             "/api/projects/**",
             "/api/skills/**",
             "/api/experience/**",
