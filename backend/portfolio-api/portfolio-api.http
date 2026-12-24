@@ -1,0 +1,83 @@
+
+### Get all projects
+GET http://localhost:8080/api/projects
+
+### Create project
+POST http://localhost:8080/api/projects
+Content-Type: application/json
+
+{
+  "title": "Developer Portfolio",
+  "description": "My personal developer portfolio built using Spring Boot and Angular.",
+  "technologies": "Java, Spring Boot, PostgreSQL, Angular",
+  "githubUrl": "https://github.com/your-username/developer-portfolio",
+  "liveUrl": "https://your-portfolio-url.com",
+  "imageUrl": "https://example.com/portfolio.png"
+}
+
+### Get project by ID
+GET http://localhost:8080/api/projects/1
+
+### Update project
+PUT http://localhost:8080/api/projects/1
+Content-Type: application/json
+
+{
+  "title": "Developer Portfolio V2",
+  "description": "Updated developer portfolio.",
+  "technologies": "Java, Spring Boot, PostgreSQL, Angular",
+  "githubUrl": "https://github.com/your-username/developer-portfolio",
+  "liveUrl": "https://your-portfolio-url.com",
+  "imageUrl": "https://example.com/portfolio.png"
+}
+
+### Delete project
+DELETE http://localhost:8080/api/projects/1
+
+### ---------- Error handling checks ----------
+
+### 404 - project does not exist
+GET http://localhost:8080/api/projects/99999
+
+### 400 - validation error (blank title)
+POST http://localhost:8080/api/projects
+Content-Type: application/json
+
+{
+  "title": ""
+}
+
+### 400 - malformed JSON
+POST http://localhost:8080/api/projects
+Content-Type: application/json
+
+{ not json
+
+### 400 - non-numeric page
+GET http://localhost:8080/api/projects?page=abc
+
+### 400 - non-numeric id
+GET http://localhost:8080/api/projects/xyz
+
+### 400 - sort field not allowed
+GET http://localhost:8080/api/projects?sortBy=password
+
+### 405 - method not supported
+PATCH http://localhost:8080/api/projects/1
+
+### 404 - unknown endpoint
+GET http://localhost:8080/api/unknown
+
+### ---------- Pagination & sorting ----------
+
+### First page, 5 per page
+GET http://localhost:8080/api/projects?page=0&size=5
+
+### Sort by title A-Z
+GET http://localhost:8080/api/projects?sortBy=title&direction=asc
+
+### 400 - size too large
+GET http://localhost:8080/api/projects?size=500
+
+### 400 - bad direction
+GET http://localhost:8080/api/projects?direction=up

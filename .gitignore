@@ -1,11 +1,24 @@
-.htaccess
-css.php
-rpc/
-sites/site*/admin/
-sites/site*/private/
-sites/site*/public/admin/
-sites/site*/public/setup/
-sites/site*/public/theme/
-textpattern/
-HISTORY.txt
-README.txt
+# macOS
+.DS_Store
+
+# IDEs
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# Secrets - never commit
+.env
+*.env
+
+# Java / Maven build output
+target/
+
+# Angular / Node (frontend)
+node_modules/
+dist/
+.angular/
+
+# Logs
+*.log
