@@ -1,0 +1,13 @@
+<app-page-header title="Projects" subtitle="A selection of client and personal projects." />
+
+<app-load-state [resource]="projects" what="projects" />
+
+@if (projects.hasValue()) {
+  <div class="grid">
+    @for (project of projects.value().content; track project.id) {
+      <app-project-card [project]="project" />
+    } @empty {
+      <p class="empty">No projects yet.</p>
+    }
+  </div>
+}

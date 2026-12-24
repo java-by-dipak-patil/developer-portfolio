@@ -1,0 +1,77 @@
+// Frosted-glass bar: translucent surface + blur, so page content shows softly through when scrolling
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--mat-sys-surface) 78%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: var(--app-content-width);
+  height: 64px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  text-decoration: none;
+  color: var(--mat-sys-on-surface);
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--app-gradient);
+  color: var(--mat-sys-on-primary);
+  font: 700 0.95rem/1 'Plus Jakarta Sans', sans-serif;
+}
+
+.name {
+  font: 700 1.05rem/1 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.01em;
+}
+
+.desktop-nav {
+  display: flex;
+  gap: 2px;
+
+  a {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.active {
+  color: var(--mat-sys-primary) !important;
+  background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+}
+
+.mobile-menu {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .desktop-nav {
+    display: none;
+  }
+  .mobile-menu {
+    display: inline-flex;
+  }
+}

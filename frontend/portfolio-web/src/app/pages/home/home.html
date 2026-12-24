@@ -1,0 +1,115 @@
+<app-load-state [resource]="profile" what="the profile" />
+
+@if (profile.hasValue()) {
+  @let p = profile.value();
+
+  <!-- ============ Hero ============ -->
+  <section class="hero fade-in">
+    <div class="hero-text">
+      @if (currentJob(); as job) {
+        <span class="status">
+          <span class="dot" aria-hidden="true"></span>
+          {{ job.jobTitle }} at {{ job.companyName }}
+        </span>
+      }
+
+      <h1 class="name">
+        Hi, I'm <span class="gradient-text">{{ p.fullName }}</span>
+      </h1>
+      <p class="headline">{{ p.headline }}</p>
+
+      @if (bioParagraphs()[0]; as intro) {
+        <p class="intro">{{ intro }}</p>
+      }
+
+      @if (p.location) {
+        <p class="location"><mat-icon>location_on</mat-icon> {{ p.location }}</p>
+      }
+
+      <div class="cta">
+        <a mat-flat-button routerLink="/projects"><mat-icon>rocket_launch</mat-icon> View my work</a>
+        <a mat-stroked-button routerLink="/contact"><mat-icon>mail</mat-icon> Contact me</a>
+        @if (p.githubUrl) {
+          <a mat-button [href]="p.githubUrl" target="_blank" rel="noopener"><mat-icon>code</mat-icon> GitHub</a>
+        }
+        @if (p.linkedinUrl) {
+          <a mat-button [href]="p.linkedinUrl" target="_blank" rel="noopener"><mat-icon>work</mat-icon> LinkedIn</a>
+        }
+        @if (p.resumeUrl) {
+          <a mat-button [href]="p.resumeUrl" target="_blank" rel="noopener"><mat-icon>description</mat-icon> Resume</a>
+        }
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="avatar-ring">
+        @if (p.photoUrl && !photoFailed()) {
+          <img class="avatar" [src]="p.photoUrl" [alt]="p.fullName" (error)="photoFailed.set(true)" />
+        } @else {
+          <div class="avatar avatar-initials">{{ initials() }}</div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Stats ============ -->
+  @if (stats().length > 0) {
+    <section class="stats fade-in" aria-label="Highlights">
+      @for (stat of stats(); track stat.label) {
+        <div class="stat">
+          <span class="stat-value gradient-text">{{ stat.value }}</span>
+          <span class="stat-label">{{ stat.label }}</span>
+        </div>
+      }
+    </section>
+  }
+
+  <!-- ============ About ============ -->
+  @if (bioParagraphs().length > 1) {
+    <section class="section fade-in">
+      <h2 class="section-title">About me</h2>
+      @for (paragraph of bioParagraphs().slice(1); track $index) {
+        <p class="about">{{ paragraph }}</p>
+      }
+    </section>
+  }
+
+  <!-- ============ Top skills ============ -->
+  @if (topSkills().length > 0) {
+    <section class="section fade-in">
+      <div class="section-head">
+        <h2 class="section-title">Core skills</h2>
+        <a mat-button routerLink="/skills">All skills <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+      </div>
+      <ul class="skill-pills">
+        @for (skill of topSkills(); track skill.id) {
+          <li class="pill">{{ skill.name }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  <!-- ============ Featured projects ============ -->
+  @if (featuredProjects().length > 0) {
+    <section class="section fade-in">
+      <div class="section-head">
+        <h2 class="section-title">Featured projects</h2>
+        <a mat-button routerLink="/projects">All projects <mat-icon iconPositionEnd>arrow_forward</mat-icon></a>
+      </div>
+      <div class="project-grid">
+        @for (project of featuredProjects(); track project.id) {
+          <app-project-card [project]="project" />
+        }
+      </div>
+    </section>
+  }
+
+  <!-- ============ Call to action ============ -->
+  <section class="cta-band fade-in">
+    <div>
+      <h2>Let's work together</h2>
+      <p>Looking for a Java developer for your team or project? I'd love to hear from you.</p>
+    </div>
+    <a mat-flat-button routerLink="/contact" class="cta-band-button">Get in touch</a>
+  </section>
+}

@@ -1,0 +1,58 @@
+:host {
+  display: block;
+}
+
+.card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--app-radius);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+  // Lift on hover / keyboard focus inside the card
+  &:hover,
+  &:focus-within {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--mat-sys-primary) 50%, transparent);
+    box-shadow: 0 16px 40px -16px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent);
+  }
+}
+
+.banner,
+.banner-image {
+  height: 140px;
+  width: 100%;
+  object-fit: cover;
+}
+
+.banner {
+  display: grid;
+  place-items: center;
+  background: var(--app-gradient);
+
+  span {
+    font: 800 2.75rem/1 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.04em;
+    color: var(--mat-sys-on-primary);
+    opacity: 0.9;
+  }
+}
+
+.title {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  margin-top: 8px;
+}
+
+.content {
+  flex: 1;
+}
+
+.description {
+  line-height: 1.6;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions {
+  padding: 0 8px 8px;
+}

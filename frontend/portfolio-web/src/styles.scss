@@ -1,0 +1,94 @@
+// Global styles. Component styles stay in each component; only app-wide rules live here.
+@use '@angular/material' as mat;
+@use 'styles/timeline';
+
+html {
+  height: 100%;
+  // Follow the system theme by default. ThemeService overrides this on <html> when the user
+  // picks a theme, and every Material colour (defined with light-dark()) follows automatically.
+  color-scheme: light dark;
+  scroll-behavior: smooth;
+
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$violet-palette,
+        tertiary: mat.$cyan-palette,
+      ),
+      typography: (
+        plain-family: 'Inter, system-ui, sans-serif',
+        brand-family: "'Plus Jakarta Sans', Inter, system-ui, sans-serif",
+        bold-weight: 700,
+        medium-weight: 600,
+        regular-weight: 400,
+      ),
+      density: 0,
+    )
+  );
+
+  // App-wide design tokens, used by components alongside Material's --mat-sys-* variables
+  --app-radius: 16px;
+  --app-gradient: linear-gradient(135deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
+  --app-content-width: 1100px;
+}
+
+body {
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  margin: 0;
+  height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: var(--mat-sys-primary);
+}
+
+::selection {
+  color: var(--mat-sys-on-primary);
+  background: var(--mat-sys-primary);
+}
+
+// Text filled with the brand gradient, e.g. <span class="gradient-text">Dipak</span>
+.gradient-text {
+  background: var(--app-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+// Gentle entrance animation for page content; skipped for users who prefer reduced motion
+.fade-in {
+  animation: fade-in-up 0.5s ease-out both;
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

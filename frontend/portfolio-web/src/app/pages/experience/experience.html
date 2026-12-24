@@ -1,0 +1,41 @@
+<app-page-header title="Experience" subtitle="Where I've worked and what I've built along the way." />
+
+<app-load-state [resource]="experiences" what="experience" />
+
+@if (experiences.hasValue()) {
+  @if (experiences.value().content.length === 0) {
+    <p class="empty">No experience added yet.</p>
+  } @else {
+    <ol class="timeline">
+      @for (job of experiences.value().content; track job.id) {
+        <li class="timeline-entry" [class.current]="job.currentlyWorking">
+          <div class="timeline-when">
+            {{ job.startDate | date: 'MMM yyyy' }} –
+            {{ job.currentlyWorking ? 'Present' : (job.endDate | date: 'MMM yyyy') }}
+          </div>
+
+          <h2 class="timeline-title">{{ job.jobTitle }}</h2>
+          <p class="timeline-subtitle">
+            {{ job.companyName }} · {{ employmentTypeLabels[job.employmentType] }}
+            @if (job.location) {
+              <span class="location"><mat-icon>location_on</mat-icon> {{ job.location }}</span>
+            }
+          </p>
+
+          @if (job.description) {
+            <p class="timeline-description">{{ job.description }}</p>
+          }
+
+          @let technologies = splitTechnologies(job.technologies);
+          @if (technologies.length > 0) {
+            <mat-chip-set aria-label="Technologies">
+              @for (tech of technologies; track tech) {
+                <mat-chip>{{ tech }}</mat-chip>
+              }
+            </mat-chip-set>
+          }
+        </li>
+      }
+    </ol>
+  }
+}

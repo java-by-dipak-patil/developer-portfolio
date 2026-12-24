@@ -1,0 +1,37 @@
+<header class="header">
+  <div class="bar">
+    <a routerLink="/" class="brand" aria-label="Home">
+      <span class="badge" aria-hidden="true">{{ initials() }}</span>
+      <span class="name">{{ name() }}</span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="Main">
+      @for (link of links; track link.path) {
+        <a mat-button [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+      }
+    </nav>
+
+    <div class="actions">
+      <!-- Light/dark toggle: the icon shows the theme you'd switch TO -->
+      @let isDark = themeService.theme() === 'dark';
+      <button
+        mat-icon-button
+        (click)="themeService.toggle()"
+        [attr.aria-label]="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
+        [matTooltip]="isDark ? 'Light theme' : 'Dark theme'"
+      >
+        <mat-icon>{{ isDark ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+
+      <!-- Mobile: one menu button -->
+      <button mat-icon-button class="mobile-menu" [matMenuTriggerFor]="menu" aria-label="Open navigation menu">
+        <mat-icon>menu</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu">
+        @for (link of links; track link.path) {
+          <a mat-menu-item [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+        }
+      </mat-menu>
+    </div>
+  </div>
+</header>

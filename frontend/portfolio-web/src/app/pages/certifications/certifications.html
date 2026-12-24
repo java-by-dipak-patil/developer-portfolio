@@ -1,0 +1,47 @@
+<app-page-header title="Certifications" subtitle="Professional certifications I've earned." />
+
+<app-load-state [resource]="certifications" what="certifications" />
+
+@if (certifications.hasValue()) {
+  @if (certifications.value().content.length === 0) {
+    <p class="empty">No certifications added yet.</p>
+  } @else {
+    <div class="grid">
+      @for (cert of certifications.value().content; track cert.id) {
+        <mat-card class="card" appearance="outlined" [class.expired]="cert.expired">
+          <mat-card-header>
+            <mat-icon matCardAvatar class="avatar">workspace_premium</mat-icon>
+            <mat-card-title>{{ cert.certificationName }}</mat-card-title>
+            <mat-card-subtitle>{{ cert.issuingOrganization }}</mat-card-subtitle>
+          </mat-card-header>
+
+          <mat-card-content class="content">
+            <p class="issued">Issued {{ cert.issueDate | date: 'MMM yyyy' }}</p>
+
+            <!-- Validity badge: the API calculates `expired` -->
+            @if (cert.expired) {
+              <span class="badge badge-expired"><mat-icon>history</mat-icon> Expired {{ cert.expiryDate | date: 'MMM yyyy' }}</span>
+            } @else if (cert.expiryDate) {
+              <span class="badge badge-valid"><mat-icon>verified</mat-icon> Valid until {{ cert.expiryDate | date: 'MMM yyyy' }}</span>
+            } @else {
+              <span class="badge badge-valid"><mat-icon>verified</mat-icon> No expiry</span>
+            }
+
+            @if (cert.credentialId) {
+              <p class="credential">Credential ID: <code>{{ cert.credentialId }}</code></p>
+            }
+          </mat-card-content>
+
+          @if (cert.credentialUrl) {
+            <mat-card-actions>
+              <a mat-button [href]="cert.credentialUrl" target="_blank" rel="noopener">
+                <mat-icon>open_in_new</mat-icon>
+                Verify credential
+              </a>
+            </mat-card-actions>
+          }
+        </mat-card>
+      }
+    </div>
+  }
+}
