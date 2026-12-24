@@ -1,0 +1,68 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit experience' : 'Add experience' }}</h2>
+
+<form (submit)="save($event)" novalidate>
+  <mat-dialog-content class="fields">
+    <mat-form-field>
+      <mat-label>Job title</mat-label>
+      <input matInput [formField]="experienceForm.jobTitle" />
+      @for (error of experienceForm.jobTitle().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Company</mat-label>
+      <input matInput [formField]="experienceForm.companyName" />
+      @for (error of experienceForm.companyName().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Employment type</mat-label>
+        <mat-select [formField]="experienceForm.employmentType">
+          @for (type of employmentTypes; track type.value) { <mat-option [value]="type.value">{{ type.label }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Location (optional)</mat-label>
+        <input matInput [formField]="experienceForm.location" />
+      </mat-form-field>
+    </div>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Start date</mat-label>
+        <input matInput type="date" [formField]="experienceForm.startDate" />
+        @for (error of experienceForm.startDate().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>End date</mat-label>
+        <input matInput type="date" [formField]="experienceForm.endDate" />
+        @for (error of experienceForm.endDate().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+    </div>
+    <mat-checkbox [formField]="experienceForm.currentlyWorking">I currently work here</mat-checkbox>
+
+    <mat-form-field>
+      <mat-label>Description (optional)</mat-label>
+      <textarea matInput rows="6" [formField]="experienceForm.description"></textarea>
+      <mat-hint>Line breaks are kept. Start lines with "•" for bullet points.</mat-hint>
+      @for (error of experienceForm.description().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Technologies (optional)</mat-label>
+      <input matInput [formField]="experienceForm.technologies" />
+      <mat-hint>Comma-separated, e.g. Java, Spring Boot, PostgreSQL</mat-hint>
+    </mat-form-field>
+
+    @if (error(); as message) {
+      <p class="dialog-error" role="alert"><mat-icon>error</mat-icon> {{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="experienceForm().submitting()">
+      {{ experienceForm().submitting() ? 'Saving…' : 'Save' }}
+    </button>
+  </mat-dialog-actions>
+</form>

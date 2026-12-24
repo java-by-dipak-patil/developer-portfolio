@@ -1,0 +1,54 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit certification' : 'Add certification' }}</h2>
+
+<form (submit)="save($event)" novalidate>
+  <mat-dialog-content class="fields">
+    <mat-form-field>
+      <mat-label>Certification name</mat-label>
+      <input matInput [formField]="certificationForm.certificationName" placeholder="GitHub Copilot" />
+      @for (error of certificationForm.certificationName().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Issuing organization</mat-label>
+      <input matInput [formField]="certificationForm.issuingOrganization" placeholder="GitHub" />
+      @for (error of certificationForm.issuingOrganization().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <div class="row">
+      <mat-form-field>
+        <mat-label>Issue date</mat-label>
+        <input matInput type="date" [formField]="certificationForm.issueDate" />
+        @for (error of certificationForm.issueDate().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+      <mat-form-field>
+        <mat-label>Expiry date (optional)</mat-label>
+        <input matInput type="date" [formField]="certificationForm.expiryDate" />
+        <mat-hint>Leave empty if it never expires</mat-hint>
+        @for (error of certificationForm.expiryDate().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+      </mat-form-field>
+    </div>
+
+    <mat-form-field>
+      <mat-label>Credential ID (optional)</mat-label>
+      <input matInput [formField]="certificationForm.credentialId" />
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Credential URL (optional)</mat-label>
+      <input matInput type="url" [formField]="certificationForm.credentialUrl" placeholder="https://www.credly.com/badges/…" />
+      <mat-hint>Adds a "Verify credential" button</mat-hint>
+      @for (error of certificationForm.credentialUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    @if (error(); as message) {
+      <p class="dialog-error" role="alert"><mat-icon>error</mat-icon> {{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="certificationForm().submitting()">
+      {{ certificationForm().submitting() ? 'Saving…' : 'Save' }}
+    </button>
+  </mat-dialog-actions>
+</form>

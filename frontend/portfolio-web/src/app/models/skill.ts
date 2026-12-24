@@ -8,3 +8,11 @@ export interface Skill {
   proficiency: number; // 1-5
   yearsOfExperience: number | null;
 }
+
+// Body for POST / PUT /api/skills (matches SkillRequest.java)
+export interface SkillRequest {
+  name: string;
+  category: SkillCategory;
+  proficiency: number;
+  yearsOfExperience: number | null;
+}

@@ -9,3 +9,6 @@ export interface Project {
   imageUrl: string | null;
   createdAt: string;
 }
+
+// Body for POST / PUT /api/projects (matches ProjectRequest.java)
+export type ProjectRequest = Omit<Project, 'id' | 'createdAt'>;

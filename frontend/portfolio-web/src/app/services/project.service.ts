@@ -1,7 +1,8 @@
-import { Injectable } from '@angular/core';
-import { httpResource } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
 import { PagedResponse } from '../models/paged-response';
-import { Project } from '../models/project';
+import { crudApi } from '../utils/crud';
+import { Project, ProjectRequest } from '../models/project';
 
 @Injectable({ providedIn: 'root' })
 export class ProjectService {
@@ -9,4 +10,7 @@ export class ProjectService {
   readonly projects = httpResource<PagedResponse<Project>>(
     () => '/api/projects?size=100&sortBy=createdAt&direction=desc'
   );
+
+  /** Admin only: create / update / delete. Call the resource's reload() afterwards. */
+  readonly api = crudApi<ProjectRequest, Project>(inject(HttpClient), '/api/projects');
 }

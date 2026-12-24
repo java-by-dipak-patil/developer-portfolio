@@ -21,3 +21,16 @@ export interface ApiError {
   path: string;
   fieldErrors?: Record<string, string>;
 }
+
+// Matches ContactMessageResponse / ContactStatus (admin inbox)
+export type ContactStatus = 'NEW' | 'READ' | 'ARCHIVED';
+
+export interface ContactMessage {
+  id: number;
+  name: string;
+  email: string;
+  subject: string | null;
+  message: string;
+  status: ContactStatus;
+  createdAt: string;
+}

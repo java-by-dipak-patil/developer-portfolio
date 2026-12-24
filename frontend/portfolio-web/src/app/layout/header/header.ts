@@ -7,6 +7,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { ThemeService } from '../../services/theme.service';
 import { ProfileService } from '../../services/profile.service';
 import { initials } from '../../utils/initials';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-header',
@@ -17,6 +18,8 @@ import { initials } from '../../utils/initials';
 })
 export class Header {
   protected readonly themeService = inject(ThemeService);
+  /** Shows an "Admin" shortcut while you're logged in; visitors never see it. */
+  protected readonly auth = inject(AuthService);
   private readonly profile = inject(ProfileService).profile;
 
   /** Name from the profile (same request the Home page uses), with a fallback while it loads. */

@@ -13,3 +13,6 @@ export interface Experience {
   description: string | null;
   technologies: string | null; // comma-separated
 }
+
+// Body for POST / PUT /api/experience (matches ExperienceRequest.java)
+export type ExperienceRequest = Omit<Experience, 'id'>;

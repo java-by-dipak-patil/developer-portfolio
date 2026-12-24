@@ -9,3 +9,6 @@ export interface Certification {
   credentialId: string | null;
   credentialUrl: string | null;
 }
+
+// Body for POST / PUT /api/certifications (matches CertificationRequest.java)
+export type CertificationRequest = Omit<Certification, 'id' | 'expired'>;

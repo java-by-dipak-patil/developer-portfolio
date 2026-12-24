@@ -1,0 +1,48 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit skill' : 'Add skill' }}</h2>
+
+<form (submit)="save($event)" novalidate>
+  <mat-dialog-content class="fields">
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput [formField]="skillForm.name" cdkFocusInitial />
+      @for (error of skillForm.name().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Category</mat-label>
+      <mat-select [formField]="skillForm.category">
+        @for (category of categories; track category.value) {
+          <mat-option [value]="category.value">{{ category.label }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Proficiency</mat-label>
+      <mat-select [formField]="skillForm.proficiency">
+        @for (level of levels; track level.value) {
+          <mat-option [value]="level.value">{{ level.label }}</mat-option>
+        }
+      </mat-select>
+      <mat-hint>Shown as 1–5 dots on the Skills page</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Years of experience (optional)</mat-label>
+      <!-- min/max attributes come from the min()/max() rules automatically -->
+      <input matInput type="number" [formField]="skillForm.yearsOfExperience" />
+      @for (error of skillForm.yearsOfExperience().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    @if (error(); as message) {
+      <p class="dialog-error" role="alert"><mat-icon>error</mat-icon> {{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="skillForm().submitting()">
+      {{ skillForm().submitting() ? 'Saving…' : 'Save' }}
+    </button>
+  </mat-dialog-actions>
+</form>

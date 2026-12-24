@@ -1,0 +1,54 @@
+<h2 mat-dialog-title>{{ isEdit ? 'Edit project' : 'Add project' }}</h2>
+
+<form (submit)="save($event)" novalidate>
+  <mat-dialog-content class="fields">
+    <mat-form-field>
+      <mat-label>Title</mat-label>
+      <input matInput [formField]="projectForm.title" />
+      @for (error of projectForm.title().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Description (optional)</mat-label>
+      <textarea matInput rows="5" [formField]="projectForm.description"></textarea>
+      @for (error of projectForm.description().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Technologies (optional)</mat-label>
+      <input matInput [formField]="projectForm.technologies" />
+      <mat-hint>Comma-separated, shown as chips</mat-hint>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>GitHub URL (optional)</mat-label>
+      <input matInput type="url" [formField]="projectForm.githubUrl" placeholder="https://github.com/…" />
+      <mat-hint>Adds a "Code" button</mat-hint>
+      @for (error of projectForm.githubUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Live demo URL (optional)</mat-label>
+      <input matInput type="url" [formField]="projectForm.liveUrl" />
+      @for (error of projectForm.liveUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Screenshot URL (optional)</mat-label>
+      <input matInput type="url" [formField]="projectForm.imageUrl" />
+      <mat-hint>Without one, the card shows a gradient banner</mat-hint>
+      @for (error of projectForm.imageUrl().errors(); track error.kind) { <mat-error>{{ error.message }}</mat-error> }
+    </mat-form-field>
+
+    @if (error(); as message) {
+      <p class="dialog-error" role="alert"><mat-icon>error</mat-icon> {{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Cancel</button>
+    <button mat-flat-button type="submit" [disabled]="projectForm().submitting()">
+      {{ projectForm().submitting() ? 'Saving…' : 'Save' }}
+    </button>
+  </mat-dialog-actions>
+</form>

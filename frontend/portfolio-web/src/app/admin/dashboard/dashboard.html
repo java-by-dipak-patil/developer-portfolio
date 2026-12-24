@@ -1,0 +1,36 @@
+<header class="welcome fade-in">
+  <h1>Welcome back, <span class="gradient-text">{{ firstName() }}</span></h1>
+  <p>Everything you change here appears on your portfolio straight away.</p>
+</header>
+
+@if (!hasProfile()) {
+  <a routerLink="/admin/profile" class="callout">
+    <mat-icon>person_add</mat-icon>
+    <span><strong>Set up your profile</strong> — your name and introduction for the Home page.</span>
+    <mat-icon>arrow_forward</mat-icon>
+  </a>
+}
+
+<a routerLink="/admin/inbox" class="inbox-card fade-in" [class.has-unread]="unreadCount()">
+  <mat-icon>{{ unreadCount() ? 'mark_email_unread' : 'inbox' }}</mat-icon>
+  <div>
+    <strong>{{ unreadCount() ?? '…' }} new message{{ unreadCount() === 1 ? '' : 's' }}</strong>
+    <span>from your contact form</span>
+  </div>
+  <mat-icon class="arrow">arrow_forward</mat-icon>
+</a>
+
+<section class="grid fade-in">
+  @for (card of cards(); track card.label) {
+    <a class="card" [routerLink]="card.path">
+      <mat-icon class="icon">{{ card.icon }}</mat-icon>
+      <span class="count">{{ card.count ?? '…' }}</span>
+      <span class="label">{{ card.label }}</span>
+    </a>
+  }
+  <a class="card" routerLink="/admin/profile">
+    <mat-icon class="icon">person</mat-icon>
+    <span class="count"><mat-icon>edit</mat-icon></span>
+    <span class="label">Profile</span>
+  </a>
+</section>

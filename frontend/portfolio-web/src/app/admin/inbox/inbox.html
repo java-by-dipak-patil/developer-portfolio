@@ -1,0 +1,49 @@
+<app-admin-page-header title="Inbox" description="Messages sent through the Contact page." />
+
+<mat-button-toggle-group class="filters" [value]="inbox.statusFilter()" (change)="inbox.statusFilter.set($event.value)"
+                         aria-label="Filter messages by status">
+  @for (filter of filters; track filter.label) {
+    <mat-button-toggle [value]="filter.value">{{ filter.label }}</mat-button-toggle>
+  }
+</mat-button-toggle-group>
+
+<app-load-state [resource]="inbox.messages" what="messages" />
+
+@if (inbox.messages.hasValue()) {
+  @if (inbox.messages.value().content.length === 0) {
+    <p class="empty"><mat-icon>inbox</mat-icon> No messages here.</p>
+  } @else {
+    <mat-accordion class="messages">
+      @for (message of inbox.messages.value().content; track message.id) {
+        <mat-expansion-panel>
+          <mat-expansion-panel-header>
+            <mat-panel-title class="from">
+              @if (message.status === 'NEW') { <span class="new-dot" aria-label="New"></span> }
+              {{ message.name }}
+            </mat-panel-title>
+            <mat-panel-description class="summary">
+              <span class="subject">{{ message.subject || '(no subject)' }}</span>
+              <span class="date">{{ message.createdAt | date: 'd MMM, HH:mm' }}</span>
+            </mat-panel-description>
+          </mat-expansion-panel-header>
+
+          <p class="meta"><a [href]="'mailto:' + message.email">{{ message.email }}</a> · {{ message.createdAt | date: 'medium' }}</p>
+          <p class="body">{{ message.message }}</p>
+
+          <div class="actions">
+            <a mat-flat-button [href]="replyLink(message)"><mat-icon>reply</mat-icon> Reply</a>
+            @if (message.status === 'NEW') {
+              <button mat-stroked-button (click)="setStatus(message, 'READ')"><mat-icon>drafts</mat-icon> Mark as read</button>
+            } @else {
+              <button mat-stroked-button (click)="setStatus(message, 'NEW')"><mat-icon>mark_email_unread</mat-icon> Mark as new</button>
+            }
+            @if (message.status !== 'ARCHIVED') {
+              <button mat-button (click)="setStatus(message, 'ARCHIVED')"><mat-icon>archive</mat-icon> Archive</button>
+            }
+            <button mat-button class="delete" (click)="remove(message)"><mat-icon>delete</mat-icon> Delete</button>
+          </div>
+        </mat-expansion-panel>
+      }
+    </mat-accordion>
+  }
+}
