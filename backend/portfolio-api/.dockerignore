@@ -11,6 +11,9 @@ target/
 # Not needed to build the jar
 infrastructure/
 Dockerfile
+.mvn/
+mvnw
+mvnw.cmd
 .dockerignore
 *.http
 HELP.md
