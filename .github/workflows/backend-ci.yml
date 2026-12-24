@@ -1,0 +1,124 @@
+# ============================================================================
+# Backend CI - runs the portfolio-api tests and checks the Docker image builds.
+#
+# GitHub runs every *.yml file in .github/workflows/ automatically.
+# Results appear in the repo's "Actions" tab and as checks on pull requests.
+# ============================================================================
+
+# The name shown in the Actions tab.
+name: Backend CI
+
+# ---------------------------------------------------------------------------
+# TRIGGERS ("events"): when should this workflow run?
+# ---------------------------------------------------------------------------
+on:
+  # Every push to main (e.g. when a PR is merged).
+  push:
+    branches: [main]
+    # Only run when backend code or this workflow changes.
+    # A README edit or frontend work won't waste CI minutes.
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+  # Every pull request targeting main - this is what puts ✅/❌ on PRs.
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+
+  # Adds a "Run workflow" button in the Actions tab for manual runs.
+  workflow_dispatch:
+
+# If you push twice quickly to the same branch, cancel the older, now-outdated run.
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Principle of least privilege: this workflow only needs to read the code.
+permissions:
+  contents: read
+
+# ---------------------------------------------------------------------------
+# JOBS: each job runs on a brand-new virtual machine ("runner").
+# Jobs run in parallel unless one declares `needs:`.
+# ---------------------------------------------------------------------------
+jobs:
+
+  # ------------------------- Job 1: tests ----------------------------------
+  test:
+    name: Build & test
+    # A fresh Ubuntu VM hosted by GitHub. It ships with Docker,
+    # which Testcontainers needs to start PostgreSQL for our integration tests.
+    runs-on: ubuntu-latest
+    # Safety net: kill the job if something hangs.
+    timeout-minutes: 15
+
+    # Every `run:` step below executes inside the backend module folder.
+    defaults:
+      run:
+        working-directory: backend/portfolio-api
+
+    # STEPS run in order on the same machine.
+    steps:
+      # `uses:` = run a ready-made Action published by someone else.
+      # checkout clones your repo onto the runner (it starts empty!).
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      # Installs JDK 21 and caches ~/.m2 between runs keyed on pom.xml,
+      # so dependencies download once, not on every run.
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/portfolio-api/pom.xml
+
+      # `run:` = a plain shell command.
+      # -B (batch mode) gives clean logs without download progress bars.
+      # `verify` compiles, runs all unit + integration tests, and packages the jar.
+      # No DB_PASSWORD needed: Testcontainers provides its own database.
+      - name: Run tests
+        run: ./mvnw -B verify
+
+      # Only if tests FAIL: upload the detailed test reports so you can
+      # download them from the run's summary page and see exactly what broke.
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports
+          path: backend/portfolio-api/target/surefire-reports/
+          retention-days: 7
+
+  # ---------------------- Job 2: Docker image ------------------------------
+  docker-build:
+    name: Docker image builds
+    # `needs:` makes this job wait for `test` and run only if it succeeded.
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      # Buildx is Docker's modern builder; needed for the layer cache below.
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # Build the image exactly like `docker compose build` does locally,
+      # but don't push it anywhere yet - this only proves the Dockerfile works.
+      # (Pushing to a registry comes later, in the AWS deployment phase.)
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: backend/portfolio-api
+          push: false
+          tags: portfolio-api:ci
+          # Reuse Docker layers from previous runs via GitHub's cache -> faster builds.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
