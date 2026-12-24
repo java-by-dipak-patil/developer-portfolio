@@ -1,0 +1,70 @@
+<app-page-header title="Contact" subtitle="Have a question, an opportunity or just want to say hi? Send me a message." />
+
+@if (sent()) {
+  <section class="success" role="status">
+    <mat-icon class="success-icon">check_circle</mat-icon>
+    <h2>Thanks for reaching out!</h2>
+    <p>Your message is on its way. I'll get back to you soon.</p>
+    <button mat-stroked-button type="button" (click)="sendAnother()">Send another message</button>
+  </section>
+} @else {
+  @if (profile.hasValue() && profile.value().email; as email) {
+    <p class="intro">Prefer email? Write to me directly at <a [href]="'mailto:' + email">{{ email }}</a>.</p>
+  }
+
+  <form class="form" (submit)="onSubmit($event)" novalidate>
+    <mat-form-field>
+      <mat-label>Name</mat-label>
+      <input matInput [formField]="contactForm.name" autocomplete="name" />
+      @for (error of contactForm.name().errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Email</mat-label>
+      <input matInput type="email" [formField]="contactForm.email" autocomplete="email" />
+      @for (error of contactForm.email().errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Subject (optional)</mat-label>
+      <input matInput [formField]="contactForm.subject" />
+      @for (error of contactForm.subject().errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Message</mat-label>
+      <textarea matInput rows="6" [formField]="contactForm.message"></textarea>
+      <mat-hint align="end">{{ model().message.length }} / 5000</mat-hint>
+      @for (error of contactForm.message().errors(); track error.kind) {
+        <mat-error>{{ error.message }}</mat-error>
+      }
+    </mat-form-field>
+
+    <!-- Honeypot: invisible to people (and skipped by keyboard and screen readers); bots fill it in. -->
+    <div class="honeypot" aria-hidden="true">
+      <label for="website">Leave this field empty</label>
+      <input id="website" type="text" tabindex="-1" autocomplete="off" [formField]="contactForm.website" />
+    </div>
+
+    @if (generalError(); as message) {
+      <p class="general-error" role="alert"><mat-icon>error</mat-icon> {{ message }}</p>
+    }
+
+    <div class="actions">
+      <button mat-flat-button type="submit" [disabled]="contactForm().submitting()">
+        @if (contactForm().submitting()) {
+          <mat-progress-spinner mode="indeterminate" diameter="18" />
+        } @else {
+          <mat-icon>send</mat-icon>
+        }
+        {{ contactForm().submitting() ? 'Sending…' : 'Send message' }}
+      </button>
+    </div>
+  </form>
+}

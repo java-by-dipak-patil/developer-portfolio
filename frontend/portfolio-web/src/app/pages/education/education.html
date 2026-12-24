@@ -1,0 +1,39 @@
+<app-page-header title="Education" subtitle="My academic background." />
+
+<app-load-state [resource]="educations" what="education" />
+
+@if (educations.hasValue()) {
+  @if (educations.value().content.length === 0) {
+    <p class="empty">No education added yet.</p>
+  } @else {
+    <!-- Timeline styles are shared with Experience: src/styles/_timeline.scss -->
+    <ol class="timeline">
+      @for (entry of educations.value().content; track entry.id) {
+        <li class="timeline-entry" [class.current]="entry.currentlyStudying">
+          <div class="timeline-when">
+            {{ entry.startDate | date: 'MMM yyyy' }} –
+            {{ entry.currentlyStudying ? 'Present' : (entry.endDate | date: 'MMM yyyy') }}
+          </div>
+
+          <h2 class="timeline-title">
+            {{ entry.degree }}
+            @if (entry.specialization) {
+              <span class="specialization">in {{ entry.specialization }}</span>
+            }
+          </h2>
+
+          <p class="timeline-subtitle">
+            <span><mat-icon>school</mat-icon> {{ entry.institution }}</span>
+            @if (entry.grade) {
+              <span class="grade">{{ entry.grade }}</span>
+            }
+          </p>
+
+          @if (entry.description) {
+            <p class="timeline-description">{{ entry.description }}</p>
+          }
+        </li>
+      }
+    </ol>
+  }
+}

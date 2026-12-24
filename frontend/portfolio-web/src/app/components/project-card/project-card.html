@@ -1,0 +1,35 @@
+<mat-card class="card" appearance="outlined">
+  @if (project().imageUrl && !imageFailed()) {
+    <img mat-card-image class="banner-image" [src]="project().imageUrl" [alt]="project().title" (error)="imageFailed.set(true)" />
+  } @else {
+    <!-- No screenshot: a gradient banner with the project's initials -->
+    <div class="banner" aria-hidden="true">
+      <span>{{ initials() }}</span>
+    </div>
+  }
+  <mat-card-header>
+    <mat-card-title class="title">{{ project().title }}</mat-card-title>
+  </mat-card-header>
+  <mat-card-content class="content">
+    @if (project().description) {
+      <p class="description">{{ project().description }}</p>
+    }
+    @if (technologies().length > 0) {
+      <mat-chip-set aria-label="Technologies">
+        @for (tech of technologies(); track tech) {
+          <mat-chip>{{ tech }}</mat-chip>
+        }
+      </mat-chip-set>
+    }
+  </mat-card-content>
+  @if (project().githubUrl || project().liveUrl) {
+    <mat-card-actions class="actions">
+      @if (project().githubUrl) {
+        <a mat-button [href]="project().githubUrl" target="_blank" rel="noopener">Code</a>
+      }
+      @if (project().liveUrl) {
+        <a mat-button [href]="project().liveUrl" target="_blank" rel="noopener">Live demo</a>
+      }
+    </mat-card-actions>
+  }
+</mat-card>

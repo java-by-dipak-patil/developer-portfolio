@@ -1,0 +1,2398 @@
+{
+  "info": {
+    "name": "My Portfolio Data",
+    "description": "Loads Dipak's real portfolio content (from the resume) through the API and removes leftover test data.\n\n**Run:** set `adminPassword` (or select the \"Portfolio API - Local\" environment), then *Run collection*.\n\n**Email:** set the `profileEmail` variable to the address you want shown on the Contact page (leave it empty to hide it). It's a variable so your email isn't stored in the public repository.\n\n**Safe to re-run:** step 2 deletes test entries and any entry with the same name as one created here, so a second run replaces rather than duplicates. Edit the bodies here and re-run to update your site.\n\nStep 8 assumes the database holds only this data. If you add entries elsewhere, update the expected counts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Log in",
+      "item": [
+        {
+          "name": "Login (saves token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) console.log(\"Rejected:\", pm.response.text());",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Remove test data",
+      "description": "Deletes leftover test entries (names starting with \"Postman Test\", the PM-123 test certificate, test contact messages) **and** any existing entry with the same name as one this collection creates, so running the collection again doesn't create duplicates. Nothing else is touched.",
+      "item": [
+        {
+          "name": "Skills: delete test + duplicates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Deletes skills named \"Postman Test…\" or matching a skill created below."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List loaded\", () => pm.response.to.have.status(200));",
+                  "const shouldDelete = s => s.name.startsWith(\"Postman Test\") || [\"java\", \"spring boot\", \"spring mvc\", \"restful web services\", \"microservices\", \"hibernate\", \"jpa\", \"jdbc\", \"spring security\", \"kafka\", \"reactive programming\", \"junit & mockito\", \"jboss fuse\", \"sql\", \"postgresql\", \"mysql\", \"oracle\", \"sybase\", \"angular\", \"reactjs\", \"aws\", \"spring cloud\", \"maven\", \"jenkins\", \"linux\", \"git\", \"github\", \"svn\", \"intellij idea\", \"postman\"].includes(s.name.toLowerCase());",
+                  "const doomed = pm.response.json().content.filter(shouldDelete);",
+                  "console.log(`Deleting ${doomed.length} skill(s):`, doomed.map(x => x.id));",
+                  "doomed.forEach(item => pm.sendRequest({",
+                  "    url: pm.variables.replaceIn(\"{{baseUrl}}/api/skills/\" + item.id),",
+                  "    method: \"DELETE\",",
+                  "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token\") }",
+                  "}, (err, res) => pm.test(`Deleted skill ${item.id}`, () => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.code).to.eql(204);",
+                  "})));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Projects: delete test + duplicates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Deletes projects titled \"Postman Test…\" or matching a project created below (including the two old \"Developer Portfolio\" test entries)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List loaded\", () => pm.response.to.have.status(200));",
+                  "const shouldDelete = p => p.title.startsWith(\"Postman Test\") || [\"PAW – Public Authority for Water Middleware\", \"John Deere Manufacturing CAR\", \"Nafura – Host-to-Host Payment Processing\", \"Developer Portfolio\"].includes(p.title);",
+                  "const doomed = pm.response.json().content.filter(shouldDelete);",
+                  "console.log(`Deleting ${doomed.length} project(s):`, doomed.map(x => x.id));",
+                  "doomed.forEach(item => pm.sendRequest({",
+                  "    url: pm.variables.replaceIn(\"{{baseUrl}}/api/projects/\" + item.id),",
+                  "    method: \"DELETE\",",
+                  "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token\") }",
+                  "}, (err, res) => pm.test(`Deleted project ${item.id}`, () => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.code).to.eql(204);",
+                  "})));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Experience: delete test + duplicates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Deletes experience at \"Postman Test…\" companies or at a company created below."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List loaded\", () => pm.response.to.have.status(200));",
+                  "const shouldDelete = e => e.companyName.startsWith(\"Postman Test\") || [\"Vinsys IT Services Pvt. Ltd.\", \"Yash Technologies Pvt. Ltd.\", \"I Link Digital\"].includes(e.companyName);",
+                  "const doomed = pm.response.json().content.filter(shouldDelete);",
+                  "console.log(`Deleting ${doomed.length} experience(s):`, doomed.map(x => x.id));",
+                  "doomed.forEach(item => pm.sendRequest({",
+                  "    url: pm.variables.replaceIn(\"{{baseUrl}}/api/experience/\" + item.id),",
+                  "    method: \"DELETE\",",
+                  "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token\") }",
+                  "}, (err, res) => pm.test(`Deleted experience ${item.id}`, () => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.code).to.eql(204);",
+                  "})));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Education: delete test + duplicates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/education?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Deletes education at \"Postman Test…\" institutions or matching an entry created below."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List loaded\", () => pm.response.to.have.status(200));",
+                  "const shouldDelete = e => e.institution.startsWith(\"Postman Test\") || [\"Maharashtra State Board|HSC\", \"Amravati University|Bachelor of Engineering\"].includes(e.institution + \"|\" + e.degree);",
+                  "const doomed = pm.response.json().content.filter(shouldDelete);",
+                  "console.log(`Deleting ${doomed.length} education(s):`, doomed.map(x => x.id));",
+                  "doomed.forEach(item => pm.sendRequest({",
+                  "    url: pm.variables.replaceIn(\"{{baseUrl}}/api/education/\" + item.id),",
+                  "    method: \"DELETE\",",
+                  "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token\") }",
+                  "}, (err, res) => pm.test(`Deleted education ${item.id}`, () => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.code).to.eql(204);",
+                  "})));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Certifications: delete test entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Deletes test certificates (\"Postman Test…\" or credential ID PM-123) and any certificate with the same name as one created below."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List loaded\", () => pm.response.to.have.status(200));",
+                  "const shouldDelete = c => c.certificationName.startsWith(\"Postman Test\") || [\"PM-123\"].includes(c.credentialId) || [\"github copilot\"].includes(c.certificationName.toLowerCase());",
+                  "const doomed = pm.response.json().content.filter(shouldDelete);",
+                  "console.log(`Deleting ${doomed.length} certification(s):`, doomed.map(x => x.id));",
+                  "doomed.forEach(item => pm.sendRequest({",
+                  "    url: pm.variables.replaceIn(\"{{baseUrl}}/api/certifications/\" + item.id),",
+                  "    method: \"DELETE\",",
+                  "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token\") }",
+                  "}, (err, res) => pm.test(`Deleted certification ${item.id}`, () => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.code).to.eql(204);",
+                  "})));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contact inbox: delete test messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "description": "Deletes contact messages sent from test email addresses."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"List loaded\", () => pm.response.to.have.status(200));",
+                  "const shouldDelete = m => [\"gdfgdfg@gmail.com\", \"postman@example.com\", \"recruiter@example.com\", \"visitor@example.com\"].includes(m.email);",
+                  "const doomed = pm.response.json().content.filter(shouldDelete);",
+                  "console.log(`Deleting ${doomed.length} contact message(s):`, doomed.map(x => x.id));",
+                  "doomed.forEach(item => pm.sendRequest({",
+                  "    url: pm.variables.replaceIn(\"{{baseUrl}}/api/contact/\" + item.id),",
+                  "    method: \"DELETE\",",
+                  "    header: { Authorization: \"Bearer \" + pm.collectionVariables.get(\"token\") }",
+                  "}, (err, res) => pm.test(`Deleted contact message ${item.id}`, () => {",
+                  "    pm.expect(err).to.be.null;",
+                  "    pm.expect(res.code).to.eql(204);",
+                  "})));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Profile",
+      "item": [
+        {
+          "name": "Save profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dipak P. Hiwarkar\",\n  \"headline\": \"Java Developer · Spring Boot & Microservices\",\n  \"bio\": \"Software developer at I Link Digital with 5+ years of professional experience building Java/J2EE applications.\\n\\nI design and build Spring Boot services end to end: controllers, services and repositories, Hibernate/JPA persistence and RESTful APIs in microservices architectures, tested with JUnit and Mockito. I've worked on banking payment processing, manufacturing and government middleware projects, and I enjoy tracking down complex issues to their root cause.\",\n  \"location\": \"Pune, India\",\n  \"email\": \"{{profileEmail}}\",\n  \"githubUrl\": \"https://github.com/java-by-dipak-patil\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Replaces the whole profile. Fields left out (photo, resume, LinkedIn, website) are cleared; add them here when you have them."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Profile saved\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Skills",
+      "description": "Proficiency (1-5) values are estimates from the resume: adjust them to your own judgement.",
+      "item": [
+        {
+          "name": "Java",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Java\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 5,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Java\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Spring Boot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spring Boot\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 5,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Spring Boot\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Spring MVC",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spring MVC\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 4,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Spring MVC\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "RESTful Web Services",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"RESTful Web Services\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 5,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created RESTful Web Services\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Microservices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Microservices\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 4,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Microservices\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Hibernate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hibernate\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 4,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Hibernate\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JPA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"JPA\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created JPA\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JDBC",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"JDBC\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created JDBC\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Spring Security",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spring Security\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Spring Security\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kafka",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kafka\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Kafka\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reactive Programming",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Reactive Programming\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Reactive Programming\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JUnit & Mockito",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"JUnit & Mockito\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created JUnit & Mockito\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JBoss Fuse",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"JBoss Fuse\",\n  \"category\": \"BACKEND\",\n  \"proficiency\": 2,\n  \"yearsOfExperience\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created JBoss Fuse\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SQL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SQL\",\n  \"category\": \"DATABASE\",\n  \"proficiency\": 4,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created SQL\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PostgreSQL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"PostgreSQL\",\n  \"category\": \"DATABASE\",\n  \"proficiency\": 4,\n  \"yearsOfExperience\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created PostgreSQL\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MySQL",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"MySQL\",\n  \"category\": \"DATABASE\",\n  \"proficiency\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created MySQL\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oracle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Oracle\",\n  \"category\": \"DATABASE\",\n  \"proficiency\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Oracle\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sybase",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sybase\",\n  \"category\": \"DATABASE\",\n  \"proficiency\": 3,\n  \"yearsOfExperience\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Sybase\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Angular",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Angular\",\n  \"category\": \"FRONTEND\",\n  \"proficiency\": 3,\n  \"yearsOfExperience\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Angular\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ReactJS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"ReactJS\",\n  \"category\": \"FRONTEND\",\n  \"proficiency\": 2,\n  \"yearsOfExperience\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created ReactJS\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AWS",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"AWS\",\n  \"category\": \"CLOUD\",\n  \"proficiency\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created AWS\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Spring Cloud",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Spring Cloud\",\n  \"category\": \"CLOUD\",\n  \"proficiency\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Spring Cloud\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Maven",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Maven\",\n  \"category\": \"DEVOPS\",\n  \"proficiency\": 4,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Maven\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Jenkins",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jenkins\",\n  \"category\": \"DEVOPS\",\n  \"proficiency\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Jenkins\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Linux",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Linux\",\n  \"category\": \"DEVOPS\",\n  \"proficiency\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Linux\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Git",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Git\",\n  \"category\": \"TOOLS\",\n  \"proficiency\": 4,\n  \"yearsOfExperience\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Git\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GitHub",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"GitHub\",\n  \"category\": \"TOOLS\",\n  \"proficiency\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created GitHub\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SVN",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"SVN\",\n  \"category\": \"TOOLS\",\n  \"proficiency\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created SVN\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "IntelliJ IDEA",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"IntelliJ IDEA\",\n  \"category\": \"TOOLS\",\n  \"proficiency\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created IntelliJ IDEA\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Postman",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman\",\n  \"category\": \"TOOLS\",\n  \"proficiency\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Postman\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Experience",
+      "item": [
+        {
+          "name": "Vinsys IT Services Pvt. Ltd.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"Vinsys IT Services Pvt. Ltd.\",\n  \"jobTitle\": \"Software Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"startDate\": \"2020-11-01\",\n  \"endDate\": \"2021-08-31\",\n  \"currentlyWorking\": false,\n  \"description\": \"Project: PAW (Public Authority for Water, Diam)\\nMiddleware built on an Enterprise Service Bus (JBoss Fuse) with an API Manager (Angular and Spring Boot) to control and monitor service invocations. The bus validates incoming payloads, transforms requests for the target systems, then aggregates and filters their responses.\\n• Developed features with Spring Boot, Spring MVC and Hibernate\\n• Designed controller, service and DAO classes; maintained Hibernate mappings and the database\\n• Analysed defects and the underlying business logic\",\n  \"technologies\": \"Java, Spring Boot, Spring MVC, Hibernate, REST, Microservices, JBoss Fuse, Angular, PostgreSQL, Maven, Git\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Vinsys IT Services Pvt. Ltd.\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yash Technologies Pvt. Ltd.",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"Yash Technologies Pvt. Ltd.\",\n  \"jobTitle\": \"Software Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"startDate\": \"2021-12-01\",\n  \"endDate\": \"2023-03-31\",\n  \"currentlyWorking\": false,\n  \"description\": \"Project: John Deere Manufacturing CAR\\nA full range of tools for managing client and car-manufacturing data, organised into modules (CAR service, security, i18n standardisation) on a microservices architecture behind an API gateway, with authentication through Spring Security.\\n• Developed features with Spring Boot, Spring MVC and Hibernate\\n• Designed controller, service and DAO classes; maintained Hibernate mappings and the database\\n• Analysed defects and the underlying business logic\",\n  \"technologies\": \"Java, Spring Boot, Spring MVC, Spring Security, Hibernate, REST, Microservices, API Gateway, ReactJS, PostgreSQL, Maven, Git\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Yash Technologies Pvt. Ltd.\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "I Link Digital",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"I Link Digital\",\n  \"jobTitle\": \"Software Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"startDate\": \"2023-04-01\",\n  \"endDate\": null,\n  \"currentlyWorking\": true,\n  \"description\": \"Project: Nafura Enhancement (Nov 2023 – present)\\nNafura is FAB's host-to-host payment processing system. Corporate customers and high-net-worth individuals send large volumes of transactions in payment files for vendor payments, prepaid card recharges, payroll disbursements (MOL and non-MOL) and GPSSA pension payments. Nafura processes the files as straight-through postings to the T24 core banking system and sends response files back over each customer's H2H channel.\\n• Develop features with Spring Boot, Spring MVC and Hibernate\\n• Design controller, service and DAO classes; maintain Hibernate mappings and the database\\n• Analyse defects and the underlying business logic\",\n  \"technologies\": \"Java, Spring Boot, Spring MVC, Hibernate, REST, Microservices, Sybase, Maven, Git\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created I Link Digital\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Projects",
+      "item": [
+        {
+          "name": "PAW – Public Authority for Water Middleware",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"PAW – Public Authority for Water Middleware\",\n  \"description\": \"Enterprise Service Bus (JBoss Fuse) with an Angular and Spring Boot API Manager that validates, transforms and routes service calls between systems, and lets operators control and monitor every invocation. Built at Vinsys IT Services.\",\n  \"technologies\": \"Java, Spring Boot, JBoss Fuse, Angular, PostgreSQL, Microservices\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created PAW – Public Authority for Water Middleware\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "John Deere Manufacturing CAR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"John Deere Manufacturing CAR\",\n  \"description\": \"Modular platform for managing client and car-manufacturing data: CAR service, security and i18n modules as microservices behind an API gateway, secured with Spring Security. Built at Yash Technologies.\",\n  \"technologies\": \"Java, Spring Boot, Spring Security, Microservices, ReactJS, PostgreSQL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created John Deere Manufacturing CAR\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Nafura – Host-to-Host Payment Processing",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Nafura – Host-to-Host Payment Processing\",\n  \"description\": \"Enhancements to FAB's host-to-host payment system that processes bulk payment files (vendor payments, payroll, prepaid card recharges, pension payments) as straight-through postings to the T24 core banking system. Built at I Link Digital.\",\n  \"technologies\": \"Java, Spring Boot, Spring MVC, Hibernate, Microservices, Sybase\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Nafura – Host-to-Host Payment Processing\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Developer Portfolio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Developer Portfolio\",\n  \"description\": \"This website. A Spring Boot 4 REST API (JWT security, PostgreSQL with Flyway, Testcontainers integration tests, Docker, GitHub Actions CI) and an Angular 22 frontend with Angular Material and a light/dark theme.\",\n  \"technologies\": \"Java, Spring Boot, Spring Security, PostgreSQL, Flyway, Docker, GitHub Actions, Angular, TypeScript\",\n  \"githubUrl\": \"https://github.com/java-by-dipak-patil/developer-portfolio\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Developer Portfolio\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Education",
+      "item": [
+        {
+          "name": "HSC – Maharashtra State Board",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/education",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"institution\": \"Maharashtra State Board\",\n  \"degree\": \"HSC\",\n  \"specialization\": \"General Science\",\n  \"startDate\": \"2012-06-01\",\n  \"endDate\": \"2014-03-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created HSC\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bachelor of Engineering – Amravati University",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/education",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"institution\": \"Amravati University\",\n  \"degree\": \"Bachelor of Engineering\",\n  \"specialization\": \"Information Technology\",\n  \"startDate\": \"2014-07-01\",\n  \"endDate\": \"2018-06-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created Bachelor of Engineering\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Certifications",
+      "description": "Issue month is a guess (the resume note only says 2025): adjust issueDate if you know it.",
+      "item": [
+        {
+          "name": "GitHub Copilot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"certificationName\": \"GitHub Copilot\",\n  \"issuingOrganization\": \"GitHub\",\n  \"issueDate\": \"2025-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Created GitHub Copilot\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) console.log(\"Rejected:\", pm.response.text());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Verify (public view)",
+      "item": [
+        {
+          "name": "Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Profile is yours\", () => pm.expect(pm.response.json().fullName).to.eql(\"Dipak P. Hiwarkar\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Skills: 30 entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Loaded\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Skills has exactly 30 entries\", () => pm.expect(pm.response.json().totalElements).to.eql(30));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Experience: 3 entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Loaded\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Experience has exactly 3 entries\", () => pm.expect(pm.response.json().totalElements).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Projects: 4 entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Loaded\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Projects has exactly 4 entries\", () => pm.expect(pm.response.json().totalElements).to.eql(4));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Education: 2 entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/education?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Loaded\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Education has exactly 2 entries\", () => pm.expect(pm.response.json().totalElements).to.eql(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Certifications: 1 entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications?size=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Loaded\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Certifications has exactly 1 entries\", () => pm.expect(pm.response.json().totalElements).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminUsername",
+      "value": "admin"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "profileEmail",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}

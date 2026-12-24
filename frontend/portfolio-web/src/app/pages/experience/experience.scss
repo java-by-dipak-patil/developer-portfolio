@@ -1,0 +1,10 @@
+// Timeline layout comes from the shared src/styles/_timeline.scss
+
+.location {
+  display: inline-flex;
+  align-items: center;
+}
+
+.empty {
+  color: var(--mat-sys-on-surface-variant);
+}

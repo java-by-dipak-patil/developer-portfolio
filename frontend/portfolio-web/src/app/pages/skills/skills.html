@@ -1,0 +1,28 @@
+<app-page-header title="Skills" subtitle="Technologies and tools I work with, rated by how deeply I've used them." />
+
+<app-load-state [resource]="skills" what="skills" />
+
+@if (skills.hasValue()) {
+  @for (group of groups(); track group.label) {
+    <section class="group">
+      <h2>{{ group.label }}</h2>
+      <div class="grid">
+        @for (skill of group.skills; track skill.id) {
+          <div class="skill">
+            <span class="name">{{ skill.name }}</span>
+            <span class="dots" role="img" [attr.aria-label]="skill.proficiency + ' out of 5'">
+              @for (level of levels; track level) {
+                <span class="dot" [class.filled]="level <= skill.proficiency"></span>
+              }
+            </span>
+            @if (skill.yearsOfExperience) {
+              <span class="years">{{ skill.yearsOfExperience }} yrs</span>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  } @empty {
+    <p class="empty">No skills added yet.</p>
+  }
+}

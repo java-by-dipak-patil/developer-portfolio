@@ -1,0 +1,38 @@
+<footer class="footer">
+  <div class="inner">
+    <div class="about">
+      @if (profile.hasValue()) {
+        <strong>{{ profile.value().fullName }}</strong>
+        <span>{{ profile.value().headline }}</span>
+      }
+    </div>
+
+    <nav class="links" aria-label="Footer">
+      <a routerLink="/projects">Projects</a>
+      <a routerLink="/experience">Experience</a>
+      <a routerLink="/contact">Contact</a>
+    </nav>
+
+    @if (profile.hasValue()) {
+      @let p = profile.value();
+      <div class="social">
+        @if (p.githubUrl) {
+          <a mat-icon-button [href]="p.githubUrl" target="_blank" rel="noopener" aria-label="GitHub" matTooltip="GitHub">
+            <mat-icon>code</mat-icon>
+          </a>
+        }
+        @if (p.linkedinUrl) {
+          <a mat-icon-button [href]="p.linkedinUrl" target="_blank" rel="noopener" aria-label="LinkedIn" matTooltip="LinkedIn">
+            <mat-icon>work</mat-icon>
+          </a>
+        }
+        @if (p.email) {
+          <a mat-icon-button [href]="'mailto:' + p.email" aria-label="Email" matTooltip="Email">
+            <mat-icon>mail</mat-icon>
+          </a>
+        }
+      </div>
+    }
+  </div>
+  <p class="copyright">© {{ year }} · Built with Angular & Spring Boot</p>
+</footer>

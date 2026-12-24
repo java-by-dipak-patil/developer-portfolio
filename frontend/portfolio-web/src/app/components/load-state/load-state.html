@@ -1,0 +1,10 @@
+@if (resource().error()) {
+  <p class="state error" role="alert">
+    <mat-icon>cloud_off</mat-icon>
+    Couldn't load {{ what() }}. Is the backend running?
+  </p>
+} @else if (resource().isLoading() && !resource().hasValue()) {
+  <div class="state">
+    <mat-progress-spinner mode="indeterminate" diameter="48" aria-label="Loading" />
+  </div>
+}
