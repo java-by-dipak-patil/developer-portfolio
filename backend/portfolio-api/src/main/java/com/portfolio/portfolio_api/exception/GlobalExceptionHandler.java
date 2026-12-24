@@ -4,6 +4,7 @@ import com.portfolio.portfolio_api.dto.response.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -16,8 +17,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -68,11 +71,38 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, message, request, null);
     }
 
-    // 400 - request body is missing or is not valid JSON
+    // 400 - request body is missing, is not valid JSON, or has a value of the wrong type
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadableBody(
             HttpMessageNotReadableException ex, HttpServletRequest request) {
+
+        // e.g. "category": "COOKING" for an enum, or "proficiency": "high" for a number
+        if (ex.getCause() instanceof InvalidFormatException invalid && !invalid.getPath().isEmpty()) {
+            String field = invalid.getPath().getLast().getPropertyName();
+            String message = "Invalid value '%s' for field '%s'".formatted(invalid.getValue(), field);
+            Class<?> targetType = invalid.getTargetType();
+            if (targetType != null && targetType.isEnum()) {
+                message += ". Allowed: " + Arrays.toString(targetType.getEnumConstants());
+            }
+            return build(HttpStatus.BAD_REQUEST, message, request, null);
+        }
         return build(HttpStatus.BAD_REQUEST, "Request body is missing or malformed", request, null);
+    }
+
+    // 409 - would create a duplicate, e.g. a second skill named "Java"
+    @ExceptionHandler(DuplicateResourceException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicate(
+            DuplicateResourceException ex, HttpServletRequest request) {
+        return build(HttpStatus.CONFLICT, ex.getMessage(), request, null);
+    }
+
+    // 409 - a database constraint rejected the write (safety net for races the service check can't see)
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(
+            DataIntegrityViolationException ex, HttpServletRequest request) {
+        log.warn("Data integrity violation on {} {}: {}",
+                request.getMethod(), request.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "Request conflicts with existing data", request, null);
     }
 
     // 405 - e.g. PATCH /api/projects/1

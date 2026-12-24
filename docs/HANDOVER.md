@@ -1,7 +1,7 @@
 # Developer Portfolio – Project Handover
 
 Context document for continuing development (with Claude or anyone else).
-Last updated: 2026-12-24 — end of Phase 1.
+Last updated: 2026-12-24 — Phase 2 (Skills API) and CI complete.
 
 ## 1. Project overview
 
@@ -17,7 +17,7 @@ deployment, suitable for technical interviews and public deployment.
 | Backend | Java 21, **Spring Boot 4.2.1**, Spring Web MVC, Spring Data JPA, Hibernate, Bean Validation, Maven |
 | Database | PostgreSQL 17 (`portfolio_db`, user `portfolio_user`), **Flyway** migrations |
 | Testing | JUnit 5, Mockito, AssertJ, MockMvc, **Testcontainers** (PostgreSQL 17) |
-| DevOps | Docker Desktop, multi-stage Dockerfile, Docker Compose, Git/GitHub |
+| DevOps | Docker Desktop, multi-stage Dockerfile, Docker Compose, Git/GitHub, **GitHub Actions CI** |
 | Tools | IntelliJ IDEA Community, Postman / IntelliJ HTTP client, DBeaver |
 | Frontend (planned) | Angular, TypeScript, HTML, CSS |
 | Future | Spring Security + JWT, AWS (EC2/RDS/S3), GitHub Actions CI/CD |
@@ -32,24 +32,27 @@ deployment, suitable for technical interviews and public deployment.
 developer-portfolio/
 ├── backend/portfolio-api/
 │   ├── src/main/java/com/portfolio/portfolio_api/
-│   │   ├── controller/        ProjectController
-│   │   ├── service/           ProjectService
-│   │   │   └── impl/          ProjectServiceImpl
-│   │   ├── repository/        ProjectRepository
-│   │   ├── entity/            Project
-│   │   ├── dto/               ProjectMapper
-│   │   │   ├── request/       ProjectRequest
-│   │   │   └── response/      ProjectResponse, PagedResponse, ErrorResponse
-│   │   ├── exception/         GlobalExceptionHandler, ResourceNotFoundException, InvalidRequestException
-│   │   └── config/            (empty)
+│   │   ├── controller/        ProjectController, SkillController
+│   │   ├── service/           ProjectService, SkillService
+│   │   │   └── impl/          ProjectServiceImpl, SkillServiceImpl
+│   │   ├── repository/        ProjectRepository, SkillRepository
+│   │   ├── entity/            Auditable (createdAt/updatedAt base), Project, Skill, SkillCategory
+│   │   ├── dto/               ProjectMapper, SkillMapper
+│   │   │   ├── request/       ProjectRequest, SkillRequest
+│   │   │   └── response/      ProjectResponse, SkillResponse, PagedResponse, ErrorResponse
+│   │   ├── exception/         GlobalExceptionHandler, ResourceNotFoundException,
+│   │   │                      InvalidRequestException, DuplicateResourceException
+│   │   ├── util/              PageRequestFactory (shared pagination validation)
+│   │   └── config/            WebConfig (global CORS)
 │   ├── src/main/resources/
 │   │   ├── application.properties
-│   │   └── db/migration/      V1__create_projects_table.sql
+│   │   └── db/migration/      V1__create_projects_table.sql, V2__create_skills_table.sql
 │   ├── src/test/java/...      unit, web-layer and integration tests
 │   ├── infrastructure/docker-compose.yml
 │   ├── Dockerfile, .dockerignore
 │   ├── portfolio-api.http     manual API requests (IntelliJ HTTP client)
 │   └── .env                   DB_PASSWORD only — git-ignored, never commit
+├── .github/workflows/backend-ci.yml   CI pipeline
 ├── frontend/                  (planned)
 └── docs/HANDOVER.md           this file
 ```
@@ -94,6 +97,30 @@ developer-portfolio/
   Compose runs `postgres` + `api` with healthchecks; API waits for a healthy DB.
 - **Flyway**: schema owned by migrations; Hibernate runs with `ddl-auto=validate`.
   The pre-existing local DB was baselined at V1 (`flyway_schema_history`).
+
+### Phase 2 – Skills API ✅
+
+- CRUD under `/api/skills`; `GET` supports `?category=BACKEND` plus pagination
+  (defaults: `size=20`, `sortBy=name`, `direction=asc`; sortable: id, name, category, proficiency,
+  yearsOfExperience, createdAt).
+- `Skill`: name (≤100, required), category (`SkillCategory` enum: BACKEND, FRONTEND, DATABASE, CLOUD,
+  DEVOPS, TOOLS), proficiency (**1–5**, required), yearsOfExperience (0–50, optional).
+- Names are trimmed and **unique case-insensitively**: service check → `DuplicateResourceException` (409),
+  backed by a `UNIQUE INDEX ON skills (LOWER(name))` in V2. DB CHECK constraints mirror the validation.
+- Invalid enum values return 400 listing the allowed values.
+- Shared code extracted: `Auditable` (timestamps), `PageRequestFactory` (pagination rules),
+  `WebConfig` (global CORS from `app.cors.allowed-origins`, replaces `@CrossOrigin`).
+- Tests: 50 total (22 new: `SkillServiceImplTest`, `SkillControllerTest`, `SkillControllerIntegrationTest`).
+
+### CI – GitHub Actions ✅
+
+`.github/workflows/backend-ci.yml` runs on PRs into `main` and pushes to `main` touching `backend/**`:
+1. **Build & test** – JDK 21, Maven cache, `./mvnw -B verify` (Testcontainers works on GitHub runners).
+2. **Docker image builds** – runs only if tests pass (`needs: test`); Buildx with GHA layer cache, no push.
+
+Lessons already learned the hard way: CI caught a Linux-only timestamp precision bug (now handled in
+`Auditable`), and the Docker build uses `maven:3.10.2-eclipse-temurin-21` instead of downloading Maven
+via `mvnw` inside the build.
 
 ## 5. Architecture
 
@@ -140,8 +167,6 @@ Health check: `GET http://localhost:8080/actuator/health`.
 
 ## 8. Roadmap
 
-- **Phase 2 – Skills API**: `Skill` (id, name, category, proficiency, yearsOfExperience, createdAt);
-  categories Backend, Frontend, Database, Cloud, DevOps, Tools; CRUD under `/api/skills`; migration `V2`.
 - **Phase 3 – Experience API**: companyName, jobTitle, employmentType, location, startDate, endDate,
   currentlyWorking, description, technologies; date validation; `/api/experience`.
 - **Phase 4 – Education API**: institution, degree, specialization, dates, grade, description.
@@ -158,5 +183,7 @@ Health check: `GET http://localhost:8080/actuator/health`.
 - Developer machine has several JDKs; the default `java` is 26. Use **JDK 21**
   (`/Library/Java/JavaVirtualMachines/jdk-21.jdk`) in IntelliJ and `JAVA_HOME`.
 - Tests skip inside the Docker build (they need Docker for Testcontainers); run them with `./mvnw test`.
-- `@CrossOrigin("http://localhost:4200")` is on `ProjectController`; move to a global CORS config
-  in `config/` when more controllers exist.
+- New entities should extend `Auditable` and list endpoints should use `PageRequestFactory`.
+- Spring Boot DevTools restarts a running IntelliJ app when `target/classes` changes, which also runs
+  any new Flyway migration against the local DB.
+- Optional: add a branch ruleset on `main` requiring the two CI checks before merging.
