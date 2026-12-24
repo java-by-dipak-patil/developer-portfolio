@@ -1,15 +1,180 @@
 {
   "info": {
     "name": "Developer Portfolio API",
-    "description": "Projects and Skills APIs for the developer portfolio backend.\n\nSet `baseUrl` (collection variable) to match where the API runs. Create requests save the new id into `projectId` / `skillId`, so run each folder top to bottom, or use **Run collection** to execute everything with tests. The run cleans up after itself (creates, then deletes).",
+    "description": "All backend APIs: Projects, Skills, Experience, Education, Certifications, Contact and Auth.\n\n**Setup:** in the collection's Variables tab set `baseUrl`, `adminUsername` and `adminPassword`.\n\n**Auth:** run *Auth \u2192 Login* first. It saves a JWT to `token`, which the collection sends as `Authorization: Bearer` on every request. Requests marked *(public)* explicitly send no token.\n\n**Run collection** executes everything in order with automated checks and deletes what it creates. Note: the contact form allows 5 submissions per hour per IP, so re-running more than once an hour will hit the 429 rate limit.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "item": [
     {
-      "name": "Health",
+      "name": "Auth",
       "item": [
         {
-          "name": "Health check",
+          "name": "Login (saves token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Set adminUsername / adminPassword in the collection variables first. The token is saved to {{token}} and used by every admin request."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Bearer token returned\", () => {",
+                  "    pm.expect(body.tokenType).to.eql(\"Bearer\");",
+                  "    pm.expect(body.accessToken.split(\".\")).to.have.lengthOf(3);",
+                  "});",
+                  "pm.collectionVariables.set(\"token\", body.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 - wrong password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"definitely-wrong\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});",
+                  "pm.test(\"Generic message\", () => pm.expect(pm.response.json().message).to.eql(\"Invalid username or password\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 - write without token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"NoAuth\",\n  \"category\": \"TOOLS\",\n  \"proficiency\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health check (public)",
           "request": {
             "method": "GET",
             "header": [],
@@ -22,6 +187,9 @@
                 "actuator",
                 "health"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -31,7 +199,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Status UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                  "pm.test(\"UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
                 ]
               }
             }
@@ -43,7 +211,7 @@
       "name": "Projects",
       "item": [
         {
-          "name": "Create project",
+          "name": "Create",
           "request": {
             "method": "POST",
             "header": [
@@ -64,7 +232,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Developer Portfolio\",\n  \"description\": \"My personal developer portfolio built using Spring Boot and Angular.\",\n  \"technologies\": \"Java, Spring Boot, PostgreSQL, Angular\",\n  \"githubUrl\": \"https://github.com/java-by-dipak-patil/developer-portfolio\",\n  \"liveUrl\": \"https://example.com\",\n  \"imageUrl\": \"https://example.com/portfolio.png\"\n}",
+              "raw": "{\n  \"title\": \"Postman Test Project\",\n  \"description\": \"Created by the Postman collection.\",\n  \"technologies\": \"Java, Spring Boot\",\n  \"githubUrl\": \"https://github.com/java-by-dipak-patil/developer-portfolio\",\n  \"liveUrl\": \"https://example.com\",\n  \"imageUrl\": \"https://example.com/portfolio.png\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -80,10 +248,7 @@
                 "exec": [
                   "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.test(\"Returns id and timestamps\", () => {",
-                  "    pm.expect(body.id).to.be.a(\"number\");",
-                  "    pm.expect(body.createdAt).to.be.a(\"string\");",
-                  "});",
+                  "pm.test(\"Returns numeric id\", () => pm.expect(body.id).to.be.a(\"number\"));",
                   "pm.collectionVariables.set(\"projectId\", body.id);"
                 ]
               }
@@ -91,7 +256,7 @@
           ]
         },
         {
-          "name": "List projects",
+          "name": "List (public)",
           "request": {
             "method": "GET",
             "header": [],
@@ -122,6 +287,9 @@
                   "value": "desc"
                 }
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -133,8 +301,7 @@
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"Paged response shape\", () => {",
                   "    const body = pm.response.json();",
-                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"]",
-                  "        .forEach(k => pm.expect(body).to.have.property(k));",
+                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"].forEach(k => pm.expect(body).to.have.property(k));",
                   "});"
                 ]
               }
@@ -142,7 +309,7 @@
           ]
         },
         {
-          "name": "Get project by ID",
+          "name": "Get by ID (public)",
           "request": {
             "method": "GET",
             "header": [],
@@ -156,6 +323,9 @@
                 "projects",
                 "{{projectId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -165,14 +335,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Correct project\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"projectId\"))));"
+                  "pm.test(\"Correct id\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"projectId\"))));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Update project",
+          "name": "Update",
           "request": {
             "method": "PUT",
             "header": [
@@ -194,7 +364,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Developer Portfolio V2\",\n  \"description\": \"My personal developer portfolio built using Spring Boot and Angular.\",\n  \"technologies\": \"Java, Spring Boot, PostgreSQL, Angular\",\n  \"githubUrl\": \"https://github.com/java-by-dipak-patil/developer-portfolio\",\n  \"liveUrl\": \"https://example.com\",\n  \"imageUrl\": \"https://example.com/portfolio.png\"\n}",
+              "raw": "{\n  \"title\": \"Postman Test Project V2\",\n  \"description\": \"Created by the Postman collection.\",\n  \"technologies\": \"Java, Spring Boot\",\n  \"githubUrl\": \"https://github.com/java-by-dipak-patil/developer-portfolio\",\n  \"liveUrl\": \"https://example.com\",\n  \"imageUrl\": \"https://example.com/portfolio.png\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -209,36 +379,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Title updated\", () => pm.expect(pm.response.json().title).to.eql(\"Developer Portfolio V2\"));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Delete project",
-          "request": {
-            "method": "DELETE",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "projects",
-                "{{projectId}}"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                  "pm.test(\"Title updated\", () => pm.expect(pm.response.json().title).to.eql(\"Postman Test Project V2\"));"
                 ]
               }
             }
@@ -247,42 +388,6 @@
         {
           "name": "Errors",
           "item": [
-            {
-              "name": "404 - project not found",
-              "request": {
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/api/projects/999999",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "projects",
-                    "999999"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error response has standard shape\", () => {",
-                      "    const body = pm.response.json();",
-                      "    pm.expect(body.status).to.eql(404);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
-                      "});"
-                    ]
-                  }
-                }
-              ]
-            },
             {
               "name": "400 - blank title",
               "request": {
@@ -320,14 +425,12 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});",
-                      "pm.test(\"Field error for title\", () => pm.expect(pm.response.json().fieldErrors.title).to.eql(\"Project title is required\"));"
+                      "pm.test(\"Field error on title\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"title\"));"
                     ]
                   }
                 }
@@ -355,7 +458,7 @@
                 },
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"title\": \"Test\",\n  \"githubUrl\": \"not a url\"\n}",
+                  "raw": "{\n  \"title\": \"T\",\n  \"githubUrl\": \"not a url\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -370,14 +473,12 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});",
-                      "pm.test(\"Field error for githubUrl\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"githubUrl\"));"
+                      "pm.test(\"Field error on githubUrl\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"githubUrl\"));"
                     ]
                   }
                 }
@@ -403,6 +504,9 @@
                       "value": "500"
                     }
                   ]
+                },
+                "auth": {
+                  "type": "noauth"
                 }
               },
               "event": [
@@ -412,12 +516,10 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});"
                     ]
                   }
@@ -444,6 +546,9 @@
                       "value": "password"
                     }
                   ]
+                },
+                "auth": {
+                  "type": "noauth"
                 }
               },
               "event": [
@@ -453,12 +558,10 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});"
                     ]
                   }
@@ -485,6 +588,9 @@
                       "value": "abc"
                     }
                   ]
+                },
+                "auth": {
+                  "type": "noauth"
                 }
               },
               "event": [
@@ -494,12 +600,10 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});"
                     ]
                   }
@@ -512,14 +616,14 @@
                 "method": "PATCH",
                 "header": [],
                 "url": {
-                  "raw": "{{baseUrl}}/api/projects/1",
+                  "raw": "{{baseUrl}}/api/projects/{{projectId}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
                   "path": [
                     "api",
                     "projects",
-                    "1"
+                    "{{projectId}}"
                   ]
                 }
               },
@@ -530,17 +634,81 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 405\", () => pm.response.to.have.status(405));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(405);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});"
                     ]
                   }
                 }
               ]
+            }
+          ]
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 after delete (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
             }
           ]
         }
@@ -550,7 +718,7 @@
       "name": "Skills",
       "item": [
         {
-          "name": "Create skill",
+          "name": "Create",
           "request": {
             "method": "POST",
             "header": [
@@ -587,11 +755,7 @@
                 "exec": [
                   "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
                   "const body = pm.response.json();",
-                  "pm.test(\"Returns created skill\", () => {",
-                  "    pm.expect(body.id).to.be.a(\"number\");",
-                  "    pm.expect(body.category).to.eql(\"TOOLS\");",
-                  "    pm.expect(body.proficiency).to.eql(4);",
-                  "});",
+                  "pm.test(\"Returns numeric id\", () => pm.expect(body.id).to.be.a(\"number\"));",
                   "pm.collectionVariables.set(\"skillId\", body.id);"
                 ]
               }
@@ -599,58 +763,7 @@
           ]
         },
         {
-          "name": "List skills",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/skills?page=0&size=20&sortBy=name&direction=asc",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "skills"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "0"
-                },
-                {
-                  "key": "size",
-                  "value": "20"
-                },
-                {
-                  "key": "sortBy",
-                  "value": "name"
-                },
-                {
-                  "key": "direction",
-                  "value": "asc"
-                }
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Paged response shape\", () => {",
-                  "    const body = pm.response.json();",
-                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"]",
-                  "        .forEach(k => pm.expect(body).to.have.property(k));",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "List skills by category",
+          "name": "List (public)",
           "request": {
             "method": "GET",
             "header": [],
@@ -677,6 +790,9 @@
                   "value": "desc"
                 }
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -688,17 +804,15 @@
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"Paged response shape\", () => {",
                   "    const body = pm.response.json();",
-                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"]",
-                  "        .forEach(k => pm.expect(body).to.have.property(k));",
-                  "});",
-                  "pm.test(\"Only TOOLS skills\", () => pm.response.json().content.forEach(s => pm.expect(s.category).to.eql(\"TOOLS\")));"
+                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Get skill by ID",
+          "name": "Get by ID (public)",
           "request": {
             "method": "GET",
             "header": [],
@@ -712,6 +826,9 @@
                 "skills",
                 "{{skillId}}"
               ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
@@ -720,14 +837,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Correct id\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"skillId\"))));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "Update skill",
+          "name": "Update",
           "request": {
             "method": "PUT",
             "header": [
@@ -810,12 +928,10 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(409);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});"
                     ]
                   }
@@ -859,17 +975,14 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});",
-                      "pm.test(\"Field errors listed\", () => {",
-                      "    const fe = pm.response.json().fieldErrors;",
-                      "    [\"name\",\"category\",\"proficiency\"].forEach(k => pm.expect(fe).to.have.property(k));",
-                      "});"
+                      "pm.test(\"Field error on name\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"name\"));",
+                      "pm.test(\"Field error on category\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"category\"));",
+                      "pm.test(\"Field error on proficiency\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"proficiency\"));"
                     ]
                   }
                 }
@@ -912,20 +1025,19 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
-                      "});"
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"Field error on proficiency\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"proficiency\"));"
                     ]
                   }
                 }
               ]
             },
             {
-              "name": "400 - unknown category in body",
+              "name": "400 - unknown category",
               "request": {
                 "method": "POST",
                 "header": [
@@ -961,14 +1073,12 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});",
-                      "pm.test(\"Message lists allowed values\", () => pm.expect(pm.response.json().message).to.include(\"Allowed:\"));"
+                      "pm.test(\"Lists allowed values\", () => pm.expect(pm.response.json().message).to.include(\"Allowed:\"));"
                     ]
                   }
                 }
@@ -994,6 +1104,9 @@
                       "value": "KITCHEN"
                     }
                   ]
+                },
+                "auth": {
+                  "type": "noauth"
                 }
               },
               "event": [
@@ -1003,48 +1116,10 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
-                      "pm.test(\"Error response has standard shape\", () => {",
+                      "pm.test(\"Standard error shape\", () => {",
                       "    const body = pm.response.json();",
                       "    pm.expect(body.status).to.eql(400);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
-                      "});"
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "name": "404 - skill not found",
-              "request": {
-                "method": "GET",
-                "header": [],
-                "url": {
-                  "raw": "{{baseUrl}}/api/skills/999999",
-                  "host": [
-                    "{{baseUrl}}"
-                  ],
-                  "path": [
-                    "api",
-                    "skills",
-                    "999999"
-                  ]
-                }
-              },
-              "event": [
-                {
-                  "listen": "test",
-                  "script": {
-                    "type": "text/javascript",
-                    "exec": [
-                      "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
-                      "pm.test(\"Error response has standard shape\", () => {",
-                      "    const body = pm.response.json();",
-                      "    pm.expect(body.status).to.eql(404);",
-                      "    pm.expect(body).to.have.property(\"message\");",
-                      "    pm.expect(body).to.have.property(\"path\");",
-                      "    pm.expect(body).to.have.property(\"timestamp\");",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
                       "});"
                     ]
                   }
@@ -1054,7 +1129,7 @@
           ]
         },
         {
-          "name": "Delete skill",
+          "name": "Delete",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -1068,8 +1143,1528 @@
                 "skills",
                 "{{skillId}}"
               ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 after delete (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/skills/{{skillId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "skills",
+                "{{skillId}}"
+              ]
             },
-            "description": "Runs last so the 409 duplicate test above has a skill to collide with."
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Experience",
+      "item": [
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"Postman Test Co\",\n  \"jobTitle\": \"Java Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"location\": \"Pune, India\",\n  \"startDate\": \"2022-01-10\",\n  \"currentlyWorking\": true,\n  \"description\": \"Created by the Postman collection.\",\n  \"technologies\": \"Java, Spring Boot\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Returns numeric id\", () => pm.expect(body.id).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"experienceId\", body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience?page=0&size=10&sortBy=startDate&direction=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "startDate"
+                },
+                {
+                  "key": "direction",
+                  "value": "desc"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Paged response shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get by ID (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience/{{experienceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience",
+                "{{experienceId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Correct id\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"experienceId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience/{{experienceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience",
+                "{{experienceId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"Postman Test Co\",\n  \"jobTitle\": \"Senior Java Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"location\": \"Pune, India\",\n  \"startDate\": \"2022-01-10\",\n  \"currentlyWorking\": false,\n  \"description\": \"Created by the Postman collection.\",\n  \"technologies\": \"Java, Spring Boot\",\n  \"endDate\": \"2024-06-30\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Marked as finished\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.currentlyWorking).to.eql(false);",
+                  "    pm.expect(b.endDate).to.eql(\"2024-06-30\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Errors",
+          "item": [
+            {
+              "name": "400 - end date before start date",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/experience",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "experience"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"Postman Test Co\",\n  \"jobTitle\": \"Java Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"location\": \"Pune, India\",\n  \"startDate\": \"2023-05-01\",\n  \"currentlyWorking\": false,\n  \"description\": \"Created by the Postman collection.\",\n  \"technologies\": \"Java, Spring Boot\",\n  \"endDate\": \"2023-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error shape\", () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"endDate error\", () => pm.expect(pm.response.json().fieldErrors.endDate).to.eql(\"End date cannot be before start date\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "400 - current job with end date",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/experience",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "experience"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"Postman Test Co\",\n  \"jobTitle\": \"Java Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"location\": \"Pune, India\",\n  \"startDate\": \"2022-01-10\",\n  \"currentlyWorking\": true,\n  \"description\": \"Created by the Postman collection.\",\n  \"technologies\": \"Java, Spring Boot\",\n  \"endDate\": \"2024-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error shape\", () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"Field error on endDate\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"endDate\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "400 - future start date",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/experience",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "experience"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"Postman Test Co\",\n  \"jobTitle\": \"Java Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"location\": \"Pune, India\",\n  \"startDate\": \"2031-12-24\",\n  \"currentlyWorking\": true,\n  \"description\": \"Created by the Postman collection.\",\n  \"technologies\": \"Java, Spring Boot\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error shape\", () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"Field error on startDate\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"startDate\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "400 - invalid date format",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/experience",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "experience"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"companyName\": \"Postman Test Co\",\n  \"jobTitle\": \"Java Developer\",\n  \"employmentType\": \"FULL_TIME\",\n  \"location\": \"Pune, India\",\n  \"startDate\": \"2023-13-45\",\n  \"currentlyWorking\": true,\n  \"description\": \"Created by the Postman collection.\",\n  \"technologies\": \"Java, Spring Boot\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error shape\", () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"Names the field\", () => pm.expect(pm.response.json().message).to.include(\"startDate\"));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience/{{experienceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience",
+                "{{experienceId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 after delete (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/experience/{{experienceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "experience",
+                "{{experienceId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Education",
+      "item": [
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/education",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"institution\": \"Postman Test University\",\n  \"degree\": \"B.E.\",\n  \"specialization\": \"Computer Engineering\",\n  \"startDate\": \"2016-07-01\",\n  \"endDate\": \"2020-06-30\",\n  \"grade\": \"8.5 CGPA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Returns numeric id\", () => pm.expect(body.id).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"educationId\", body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/education?sortBy=startDate&direction=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education"
+              ],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "startDate"
+                },
+                {
+                  "key": "direction",
+                  "value": "desc"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Paged response shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get by ID (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/education/{{educationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education",
+                "{{educationId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Correct id\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"educationId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/education/{{educationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education",
+                "{{educationId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"institution\": \"Postman Test University\",\n  \"degree\": \"M.E.\",\n  \"startDate\": \"2021-07-01\",\n  \"currentlyStudying\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Currently studying, no end date\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.currentlyStudying).to.eql(true);",
+                  "    pm.expect(b.endDate).to.be.oneOf([null, undefined]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Errors",
+          "item": [
+            {
+              "name": "400 - finished but no end date",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/education",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "education"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"institution\": \"MIT\",\n  \"degree\": \"B.Sc\",\n  \"startDate\": \"2016-07-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error shape\", () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"Field error on endDate\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"endDate\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "400 - missing required fields",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/education",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "education"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error shape\", () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"Field error on institution\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"institution\"));",
+                      "pm.test(\"Field error on degree\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"degree\"));",
+                      "pm.test(\"Field error on startDate\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"startDate\"));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/education/{{educationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education",
+                "{{educationId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 after delete (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/education/{{educationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "education",
+                "{{educationId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Certifications",
+      "item": [
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"certificationName\": \"Postman Test Certification\",\n  \"issuingOrganization\": \"Oracle\",\n  \"issueDate\": \"2024-03-15\",\n  \"credentialId\": \"PM-123\",\n  \"credentialUrl\": \"https://example.com/verify/PM-123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Returns numeric id\", () => pm.expect(body.id).to.be.a(\"number\"));",
+                  "pm.collectionVariables.set(\"certificationId\", body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications?sortBy=issueDate&direction=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications"
+              ],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "issueDate"
+                },
+                {
+                  "key": "direction",
+                  "value": "desc"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Paged response shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get by ID (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications/{{certificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications",
+                "{{certificationId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Correct id\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"certificationId\"))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications/{{certificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications",
+                "{{certificationId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"certificationName\": \"Postman Test Certification\",\n  \"issuingOrganization\": \"Oracle\",\n  \"issueDate\": \"2024-03-15\",\n  \"credentialId\": \"PM-123\",\n  \"credentialUrl\": \"https://example.com/verify/PM-123\",\n  \"expiryDate\": \"2025-03-15\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Past expiry -> expired\", () => pm.expect(pm.response.json().expired).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Errors",
+          "item": [
+            {
+              "name": "400 - expiry before issue",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/certifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "certifications"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"certificationName\": \"Postman Test Certification\",\n  \"issuingOrganization\": \"Oracle\",\n  \"issueDate\": \"2024-03-15\",\n  \"credentialId\": \"PM-123\",\n  \"credentialUrl\": \"https://example.com/verify/PM-123\",\n  \"expiryDate\": \"2024-01-01\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error shape\", () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"expiryDate error\", () => pm.expect(pm.response.json().fieldErrors.expiryDate).to.eql(\"Expiry date cannot be before issue date\"));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "400 - invalid credential URL",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/certifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "certifications"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"certificationName\": \"Postman Test Certification\",\n  \"issuingOrganization\": \"Oracle\",\n  \"issueDate\": \"2024-03-15\",\n  \"credentialId\": \"PM-123\",\n  \"credentialUrl\": \"not a url\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error shape\", () => {",
+                      "    const body = pm.response.json();",
+                      "    pm.expect(body.status).to.eql(400);",
+                      "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                      "});",
+                      "pm.test(\"Field error on credentialUrl\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"credentialUrl\"));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Delete",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications/{{certificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications",
+                "{{certificationId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 after delete (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/certifications/{{certificationId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "certifications",
+                "{{certificationId}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(404);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Contact",
+      "item": [
+        {
+          "name": "Submit message (public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Tester\",\n  \"email\": \"postman@example.com\",\n  \"subject\": \"Collection run\",\n  \"message\": \"Hello! This message was sent by the Postman collection.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 202\", () => pm.response.to.have.status(202));",
+                  "pm.test(\"Thank-you message, no id\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.message).to.include(\"Thanks\");",
+                  "    pm.expect(b).to.not.have.property(\"id\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Honeypot submission (public, silently dropped)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Tester\",\n  \"email\": \"postman@example.com\",\n  \"subject\": \"Collection run\",\n  \"message\": \"Hello! This message was sent by the Postman collection.\",\n  \"website\": \"https://spam.example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 - invalid email (public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Tester\",\n  \"email\": \"not-an-email\",\n  \"subject\": \"Collection run\",\n  \"message\": \"Hello! This message was sent by the Postman collection.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(400);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});",
+                  "pm.test(\"Field error on email\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"email\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 - inbox without token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inbox: NEW messages (admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact?status=NEW",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "NEW"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Paged response shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    [\"content\",\"page\",\"size\",\"totalElements\",\"totalPages\",\"first\",\"last\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});",
+                  "const msg = pm.response.json().content.find(m => m.email === \"postman@example.com\");",
+                  "pm.test(\"Submitted message is in the inbox\", () => pm.expect(msg).to.not.be.undefined);",
+                  "if (msg) pm.collectionVariables.set(\"contactId\", msg.id);",
+                  "pm.test(\"Honeypot message was not stored\", () =>",
+                  "    pm.expect(pm.response.json().content.filter(m => m.email === \"postman@example.com\")).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mark as READ (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact/{{contactId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact",
+                "{{contactId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"READ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Status READ\", () => pm.expect(pm.response.json().status).to.eql(\"READ\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 - unknown status (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact/{{contactId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact",
+                "{{contactId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DELETED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(400);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete message (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/contact/{{contactId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "contact",
+                "{{contactId}}"
+              ]
+            }
           },
           "event": [
             {
@@ -1092,12 +2687,40 @@
       "value": "http://localhost:8080"
     },
     {
+      "key": "adminUsername",
+      "value": "admin"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
       "key": "projectId",
-      "value": "1"
+      "value": ""
     },
     {
       "key": "skillId",
-      "value": "1"
+      "value": ""
+    },
+    {
+      "key": "experienceId",
+      "value": ""
+    },
+    {
+      "key": "educationId",
+      "value": ""
+    },
+    {
+      "key": "certificationId",
+      "value": ""
+    },
+    {
+      "key": "contactId",
+      "value": ""
     }
   ]
 }

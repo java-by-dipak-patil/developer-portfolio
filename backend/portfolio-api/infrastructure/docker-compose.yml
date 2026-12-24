@@ -26,6 +26,10 @@ services:
       # Overrides spring.datasource.url: inside Docker, the DB host is the service name, not localhost
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/portfolio_db
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is not set - run with --env-file ../.env}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set - add it to ../.env}
+      # Optional: creates the admin account on first startup if it doesn't exist yet
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SPRING_JPA_SHOW_SQL: "false"
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
