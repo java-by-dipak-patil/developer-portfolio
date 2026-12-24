@@ -37,7 +37,7 @@ developer-portfolio/
 │   │   ├── repository/   one Spring Data repository per entity, AppUserRepository
 │   │   ├── entity/       Auditable (createdAt/updatedAt base), Project, Skill, Experience, Education,
 │   │   │                 Certification, ContactMessage, AppUser + enums (SkillCategory, EmploymentType,
-│   │   │                 ContactStatus, Role)
+│   │   │                 ContactStatus, Role), Profile (singleton)
 │   │   ├── dto/          *Mapper classes; request/ and response/ records (PagedResponse, ErrorResponse, TokenResponse)
 │   │   ├── exception/    GlobalExceptionHandler, ResourceNotFound, InvalidRequest, DuplicateResource,
 │   │   │                 RateLimitExceeded exceptions
@@ -47,7 +47,7 @@ developer-portfolio/
 │   │   └── config/       SecurityConfig, WebConfig (CORS), RateLimitConfig
 │   ├── src/main/resources/
 │   │   ├── application.properties
-│   │   └── db/migration/ V1 projects … V7 users (Flyway)
+│   │   └── db/migration/ V1 projects … V8 profile (Flyway)
 │   ├── src/test/         unit, @WebMvcTest, Testcontainers integration + security tests;
 │   │                     resources/config/application.properties = test-only secrets
 │   ├── infrastructure/docker-compose.yml
@@ -159,13 +159,24 @@ Response includes a computed `expired` flag.
   change an existing account.
 - App refuses to start without a `JWT_SECRET` of ≥ 32 bytes.
 
+### Phase 8 prep – Profile API ✅
+Singleton profile for the Home/About page: `GET /api/profile` (public; 404 "Profile has not been set up
+yet" until saved) and `PUT /api/profile` (ADMIN; creates the first time, replaces afterwards). Fields:
+fullName, headline, bio, location, email, photoUrl, resumeUrl, githubUrl, linkedinUrl, websiteUrl.
+V8 migration; `CHECK (id = 1)` guarantees a single row. In Postman, *Save my profile* only sends when
+`allowProfileSave=true`, so collection runs never overwrite the real profile.
+
+### Phase 8 – Angular frontend (in progress, learning mode)
+The developer builds the Angular app in `frontend/portfolio-web` lesson by lesson (Angular 22 +
+Angular Material, light/dark toggle); Claude reviews each step rather than writing it.
+
 ### Phase 9 – Deployment prep (backend part) ✅
 Compose passes `JWT_SECRET` (required) and `ADMIN_USERNAME` / `ADMIN_PASSWORD`; `.env.example`
 documents every variable. Frontend Dockerfile/compose comes with Phase 8.
 
 ### Verification
-- 94 automated tests (`./mvnw test`, Docker required).
-- Postman collection: 61 requests / 136 assertions, verified with Newman against a fresh Docker stack.
+- 99 automated tests (`./mvnw test`, Docker required).
+- Postman collection: 65 requests / 146 assertions, verified with Newman against a fresh Docker stack.
 
 ## 5. Architecture
 

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Developer Portfolio API",
-    "description": "All backend APIs: Projects, Skills, Experience, Education, Certifications, Contact and Auth.\n\n**Setup:** in the collection's Variables tab set `baseUrl`, `adminUsername` and `adminPassword`.\n\n**Auth:** run *Auth \u2192 Login* first. It saves a JWT to `token`, which the collection sends as `Authorization: Bearer` on every request. Requests marked *(public)* explicitly send no token.\n\n**Run collection** executes everything in order with automated checks and deletes what it creates. Note: the contact form allows 5 submissions per hour per IP, so re-running more than once an hour will hit the 429 rate limit.",
+    "description": "All backend APIs: Profile, Projects, Skills, Experience, Education, Certifications, Contact and Auth.\n\n**Setup:** in the collection's Variables tab set `baseUrl`, `adminUsername` and `adminPassword`.\n\n**Auth:** run *Auth \u2192 Login* first. It saves a JWT to `token`, which the collection sends as `Authorization: Bearer` on every request. Requests marked *(public)* explicitly send no token.\n\n**Run collection** executes everything in order with automated checks and deletes what it creates. Note: the contact form allows 5 submissions per hour per IP, so re-running more than once an hour will hit the 429 rate limit.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -200,6 +200,206 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Get profile (public)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 with profile, or 404 before it is set up\", () => pm.expect(pm.response.code).to.be.oneOf([200, 404]));",
+                  "if (pm.response.code === 200) {",
+                  "    pm.test(\"Has name and headline\", () => {",
+                  "        const b = pm.response.json();",
+                  "        pm.expect(b.fullName).to.be.a(\"string\");",
+                  "        pm.expect(b.headline).to.be.a(\"string\");",
+                  "    });",
+                  "} else {",
+                  "    pm.test(\"Friendly not-set-up message\", () => pm.expect(pm.response.json().message).to.eql(\"Profile has not been set up yet\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save my profile (edit body first)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Your Name\",\n  \"headline\": \"Java Full Stack Developer\",\n  \"bio\": \"Write a short introduction about yourself here.\",\n  \"location\": \"Pune, India\",\n  \"email\": \"you@example.com\",\n  \"photoUrl\": \"https://example.com/photo.jpg\",\n  \"resumeUrl\": \"https://example.com/resume.pdf\",\n  \"githubUrl\": \"https://github.com/java-by-dipak-patil\",\n  \"linkedinUrl\": \"https://www.linkedin.com/in/your-profile\",\n  \"websiteUrl\": \"https://example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Creates your profile the first time, replaces it afterwards. Edit the body with your real details.\n\n**Safety:** skipped unless the collection variable `allowProfileSave` is `true`, so *Run collection* never overwrites your real profile. Set it to `true`, Send, then set it back to `false`."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"allowProfileSave\") !== \"true\") {",
+                  "    console.log(\"Skipped 'Save my profile': set allowProfileSave=true to send it.\");",
+                  "    pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Profile saved\", () => pm.expect(pm.response.json().fullName).to.be.a(\"string\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401 - save without token",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Your Name\",\n  \"headline\": \"Java Full Stack Developer\",\n  \"bio\": \"Write a short introduction about yourself here.\",\n  \"location\": \"Pune, India\",\n  \"email\": \"you@example.com\",\n  \"photoUrl\": \"https://example.com/photo.jpg\",\n  \"resumeUrl\": \"https://example.com/resume.pdf\",\n  \"githubUrl\": \"https://github.com/java-by-dipak-patil\",\n  \"linkedinUrl\": \"https://www.linkedin.com/in/your-profile\",\n  \"websiteUrl\": \"https://example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(401);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400 - missing name, invalid URL",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"headline\": \"Dev\",\n  \"linkedinUrl\": \"not a url\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Standard error shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql(400);",
+                  "    [\"message\", \"path\", \"timestamp\"].forEach(k => pm.expect(body).to.have.property(k));",
+                  "});",
+                  "pm.test(\"Field error on fullName\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"fullName\"));",
+                  "pm.test(\"Field error on linkedinUrl\", () => pm.expect(pm.response.json().fieldErrors).to.have.property(\"linkedinUrl\"));"
                 ]
               }
             }
@@ -2693,6 +2893,10 @@
     {
       "key": "adminPassword",
       "value": ""
+    },
+    {
+      "key": "allowProfileSave",
+      "value": "false"
     },
     {
       "key": "token",
