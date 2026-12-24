@@ -81,3 +81,83 @@ GET http://localhost:8080/api/projects?size=500
 
 ### 400 - bad direction
 GET http://localhost:8080/api/projects?direction=up
+
+### ===================== SKILLS =====================
+
+### Create skill
+POST http://localhost:8080/api/skills
+Content-Type: application/json
+
+{
+  "name": "Java",
+  "category": "BACKEND",
+  "proficiency": 5,
+  "yearsOfExperience": 4
+}
+
+### Create another skill
+POST http://localhost:8080/api/skills
+Content-Type: application/json
+
+{
+  "name": "Angular",
+  "category": "FRONTEND",
+  "proficiency": 3,
+  "yearsOfExperience": 1
+}
+
+### List skills (default: name A-Z, 20 per page)
+GET http://localhost:8080/api/skills
+
+### Filter by category, strongest first
+GET http://localhost:8080/api/skills?category=BACKEND&sortBy=proficiency&direction=desc
+
+### Get skill by ID
+GET http://localhost:8080/api/skills/1
+
+### Update skill
+PUT http://localhost:8080/api/skills/1
+Content-Type: application/json
+
+{
+  "name": "Java",
+  "category": "BACKEND",
+  "proficiency": 5,
+  "yearsOfExperience": 5
+}
+
+### Delete skill
+DELETE http://localhost:8080/api/skills/1
+
+### 409 - duplicate name (case-insensitive)
+POST http://localhost:8080/api/skills
+Content-Type: application/json
+
+{
+  "name": "java",
+  "category": "BACKEND",
+  "proficiency": 4
+}
+
+### 400 - proficiency out of range
+POST http://localhost:8080/api/skills
+Content-Type: application/json
+
+{
+  "name": "Go",
+  "category": "BACKEND",
+  "proficiency": 9
+}
+
+### 400 - unknown category (message lists allowed values)
+POST http://localhost:8080/api/skills
+Content-Type: application/json
+
+{
+  "name": "Cooking",
+  "category": "KITCHEN",
+  "proficiency": 3
+}
+
+### 400 - unknown category filter
+GET http://localhost:8080/api/skills?category=KITCHEN

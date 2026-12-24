@@ -1,12 +1,10 @@
 package com.portfolio.portfolio_api.entity;
 
 import jakarta.persistence.*;
-import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "projects")
-public class Project {
+public class Project extends Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,29 +27,6 @@ public class Project {
 
     @Column(length = 500)
     private String imageUrl;
-
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    private LocalDateTime updatedAt;
-
-    @PrePersist
-    public void onCreate() {
-        LocalDateTime now = now();
-        createdAt = now;
-        updatedAt = now;
-    }
-
-    @PreUpdate
-    public void onUpdate() {
-        updatedAt = now();
-    }
-
-    // PostgreSQL timestamp(6) stores microseconds. Linux clocks provide nanoseconds,
-    // so truncate here to keep the in-memory value identical to what is stored.
-    private static LocalDateTime now() {
-        return LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
-    }
 
     public Long getId() {
         return id;
@@ -107,13 +82,5 @@ public class Project {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
     }
 }
